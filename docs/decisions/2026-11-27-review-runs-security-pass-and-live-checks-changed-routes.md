@@ -22,8 +22,8 @@ to achieve **earlier findings with no extra flag and no extra command**,
 accepting **a longer review mode file and a checklist that must be kept in step with the skill by hand**.
 
 1. **Checklist.** The `/review security` checklist gains diff-checkable groups taken from `security-scan`: JWT configuration, role guards on changed routes and across API versions, business logic, mass assignment, uploads and XML, SSRF and deserialization, API hardening, client-side sinks, logging and audit, CI/CD and IaC.
-2. **Automatic trigger.** Plain `/review` runs the security pass when the diff touches a security-sensitive area (auth, routes, input, uploads, outbound calls, CORS, client rendering, logging, pipelines, IaC, dependency manifests). `/review security` (pass only) and `/review full` (both, always) stay.
-3. **Live verification of changed routes only.** After the checklist, the review filters the changed routes to those that can be probed read-only (state-changing routes stay source-only; if none are left it skips without asking), shows the user the list with what each probe checks, and the user ticks what to run. It runs only on a yes, only against loopback, with a throwaway account, read-only, one request at a time (about 30 in total), and a harness refusal is final. No instance or a "no" is recorded as skipped in the report.
+2. **Automatic trigger, then a filtered tick-list.** Plain `/review` runs the security pass when the diff changes authentication or authorisation, request or input handling, outbound calls, client rendering of external data, build or deploy files, or dependencies; docs, tests, comments and formatting never trigger it. The pass then filters its long checklist to what applies to the diff and shows one short tick-list with a reason per item; the user ticks what to run, and dropped items are listed as "Not applicable" in the report. `/review security` (pass only) and `/review full` (both, always) stay.
+3. **Live verification of changed routes only, covering every check a running app can answer.** It is one item in the tick-list. When ticked it runs the live-verifiable checks that apply (auth required, role guard, token lifetime, field exposure, verbose errors, injection differential on GET parameters, headers and CORS, debug routes); the rest of the checklist stays source-only. Role checks need a non-admin throwaway account, otherwise they stay source-only. The user is asked whether the instance runs the branch under review; if not or unknown, results are tagged `ran against unknown build`. It runs only on a yes, only against loopback, with throwaway accounts, read-only with one exception (logging in to the throwaway account), one request at a time (about 30 in total), and a harness refusal is final. No instance or a "no" is recorded as skipped in the report.
 4. **Shared rules file.** The live-verification rules live once in `core/reference/live-verification.md`, which every adapter already delivers (copied, or inlined as an appendix for the flat-file adapters, as with `reference/security-findings.md`). `security-scan` gotcha #15 stays the stricter superset for whole-repository scans; the reference file says to keep the two in step.
 
 ## Options Considered
@@ -46,7 +46,7 @@ accepting **a longer review mode file and a checklist that must be kept in step 
 **Negative / trade-offs:**
 - The live rules exist in `core/reference/live-verification.md` and, in stricter form, in `security-scan` gotcha #15; a change to one must be checked against the other.
 - A review that finds a security-sensitive diff is longer and asks the user a question.
-- Live verification has not yet been run against a real project through `/review` (see Review Date).
+- Live verification has been exercised by hand against a local instance (one probe, a write-route diff that skipped, a stopped instance), not yet end to end through the installed plugin (see Review Date).
 
 ## Related Decisions
 

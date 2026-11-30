@@ -79,7 +79,7 @@ Check each changed file against:
 - No disabled tests or skipped assertions without a documented reason
 
 **Security trigger (automatic)**
-If the diff touches any of: auth or sessions, role/permission checks, HTTP routes, user input handling, file uploads or XML parsing, outbound HTTP calls, CORS or rate limiting, client-side rendering of external data, logging, CI/CD pipelines, Dockerfiles, Kubernetes/Terraform or other IaC, or dependency manifests — run the **Security pass** below **before** writing the review report in step 4, so the Summary can link its report. Say so in one line ("Diff touches auth and routes — running the security pass"). Skip silently only when none of these apply.
+If the diff changes how the system authenticates or authorises, handles requests or user input, calls out to other systems, renders external data in a client, builds or deploys (CI/CD, Dockerfiles, Kubernetes, Terraform), or adds or upgrades a dependency — run the **Security pass** below **before** writing the review report in step 4, so the Summary can link its report. Say so in one line ("Diff touches auth and routes — running the security pass"). Diffs that only change docs, tests, comments or formatting never trigger it. Most backend changes will, and that is intended: the pass first filters its own checklist down to what applies (see "Select the checks"), so a small diff gets a short list.
 
 #### 4. Produce the review report
 
@@ -154,9 +154,17 @@ Ask (or infer):
 
 If `docs/architecture/system.md` exists, read it to understand trust boundaries and attack surface before starting the checklist. If `docs/architecture/constraints.md` exists, flag any declared constraint relating to auth, input handling, external APIs, or data access as in-scope for this review.
 
+### Select the checks
+
+The checklist below is long, and most diffs touch only part of it. Before running anything:
+1. **Filter.** Read the diff and drop every category or item that cannot apply to it, with a one-line reason ("no uploads in this diff"). Keep the rest.
+2. **Show one short tick-list** of what is left, each item with a one-line reason it applies, for example `[ ] Authorisation — new route POST /games has no role guard`. Live verification (see below) is one of the items when it applies, naming its checks and routes.
+3. **The user ticks** what to run, or says "all". Run only the ticked items. Items the filter dropped are listed in the report under "Not applicable" with their reason, never silently omitted.
+If the user said to proceed without asking, run every item the filter kept.
+
 ### Checklist
 
-Work through each category. For each finding: report `file:line — description — severity (Critical / High / Medium / Low)`.
+Work through each ticked category. For each finding: report `file:line — description — severity (Critical / High / Medium / Low)`.
 
 **Injection**
 - [ ] All user-supplied input is parameterised or escaped before use in queries, shell commands, template rendering, or log output
@@ -239,10 +247,10 @@ Work through each category. For each finding: report `file:line — description 
 
 ### Live verification of changed routes
 
-When the diff adds or changes HTTP routes, auth or role checks, finish the checklist and then follow `reference/live-verification.md`:
-1. **Filter** the changed routes to those that can be probed under the rules (read routes; mutating routes stay `source only`). If none are left, skip and record why — do not ask.
-2. **Show the user the list** with what each probe would check, and let them tick what to run. Run only the ticked items, only after a yes.
-3. **Rules in short:** local instance only, throwaway accounts only, reads only, one request at a time (about 30 in total), a harness refusal is final.
+When the diff adds or changes HTTP routes, auth or role checks, offer live verification as an item in the tick-list, and follow `reference/live-verification.md`:
+1. **What it covers:** every check that can be verified on a running app (auth required, role guard, token lifetime, field exposure, verbose errors, injection differential on GET parameters, headers and CORS, debug routes). The rest of the checklist stays `source only`.
+2. **Before asking:** keep only the checks that apply; role checks need a non-admin throwaway account, otherwise they stay `source only`; ask whether the instance runs the branch under review; skip without asking if nothing can be probed.
+3. **Rules in short:** local instance only, throwaway accounts only, reads only (logging in to the throwaway account is the one allowed POST), one request at a time (about 30 in total), a harness refusal is final.
 4. **Tag** each affected finding `live-confirmed`, `live-not-reproduced` or `source only`, and fill the `Live verification:` line in the report.
 
 For a full assessment of a whole repository or a deployed environment (full-coverage dynamic testing, dependency lookups, retesting a fix tracker), use the `security-scan` and `security-scan-retest` skills — this pass only reviews the diff.
@@ -255,7 +263,8 @@ Write findings to `<docs root>/wip/security-review-<branch>-<date>.md`:
 ## Security Review: <branch or PR title>
 Date: <date>
 Reviewer: <name>
-Live verification: ran against <host> as <throwaway account> / skipped (<reason>)
+Live verification: ran against <host> as <throwaway accounts; non-admin account: yes/no> / skipped (<reason>)
+Checks run: <ticked items>
 
 ## Summary
 Overall assessment: Clean / Findings — <N> critical, <N> high, <N> medium, <N> low.
@@ -276,6 +285,9 @@ Overall assessment: Clean / Findings — <N> critical, <N> high, <N> medium, <N>
 
 ## Clean areas
 What was checked and found acceptable (briefly — gives confidence to the reader).
+
+## Not applicable
+Checks the filter dropped, each with its one-line reason.
 
 ## Sign-off
 - [ ] All critical and high findings resolved
