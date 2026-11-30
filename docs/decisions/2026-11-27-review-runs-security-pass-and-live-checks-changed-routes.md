@@ -23,13 +23,15 @@ accepting **a longer review mode file and a checklist that must be kept in step 
 
 1. **Checklist.** The `/review security` checklist gains diff-checkable groups taken from `security-scan`: JWT configuration, role guards on changed routes and across API versions, business logic, mass assignment, uploads and XML, SSRF and deserialization, API hardening, client-side sinks, logging and audit, CI/CD and IaC.
 2. **Automatic trigger.** Plain `/review` runs the security pass when the diff touches a security-sensitive area (auth, routes, input, uploads, outbound calls, CORS, client rendering, logging, pipelines, IaC, dependency manifests). `/review security` (pass only) and `/review full` (both, always) stay.
-3. **Live verification of changed routes only.** After the checklist, the review asks once: "Live verification is required for these changed routes. Shall we run it against your local instance?" It runs only on a yes, only against loopback, with a throwaway account, read-only, one request at a time (about 30 in total), and a harness refusal is final. State-changing routes stay source-only. No instance or a "no" is recorded as skipped in the report.
+3. **Live verification of changed routes only.** After the checklist, the review filters the changed routes to those that can be probed read-only (state-changing routes stay source-only; if none are left it skips without asking), shows the user the list with what each probe checks, and the user ticks what to run. It runs only on a yes, only against loopback, with a throwaway account, read-only, one request at a time (about 30 in total), and a harness refusal is final. No instance or a "no" is recorded as skipped in the report.
+4. **Shared rules file.** The live-verification rules live once in `core/reference/live-verification.md`, which every adapter already delivers (copied, or inlined as an appendix for the flat-file adapters, as with `reference/security-findings.md`). `security-scan` gotcha #15 stays the stricter superset for whole-repository scans; the reference file says to keep the two in step.
 
 ## Options Considered
 
 | Option | Pros | Cons |
 |--------|------|------|
-| (chosen) Extend the review checklist; auto-trigger from the diff; opt-in live check of changed routes | No new flag; reuses the existing mode; live check stays small | Rules are repeated inline rather than shared with the skill |
+| (chosen) Extend the review checklist; auto-trigger from the diff; opt-in live check of changed routes, rules in one `core/reference/` file | No new flag; reuses the existing mode and the existing reference mechanism; live check stays small | Skill gotcha #15 is a separate, stricter copy of the same gate |
+| Inline the live rules in `review.md` (first version of this PR) | One file to read | Rules duplicated between the mode and the skill; mode grows; found in review (rule 2, DRY) |
 | Make `/review` call the `security-scan` skill | One source of truth | Skill scans the whole repo; far too heavy per PR; Copilot and Cursor cannot call skills the same way |
 | Add a `--live` flag | Explicit | Easy to forget, which is the problem being fixed |
 | Run live checks without asking when a server is up | Fewer prompts | A listening port is not consent; may hit the wrong target |
@@ -42,7 +44,7 @@ accepting **a longer review mode file and a checklist that must be kept in step 
 - A live probe can upgrade "looks unprotected in code" to "confirmed", on a harmless local instance.
 
 **Negative / trade-offs:**
-- The live rules exist both here and in `security-scan` gotcha #15; a change to one must be copied to the other.
+- The live rules exist in `core/reference/live-verification.md` and, in stricter form, in `security-scan` gotcha #15; a change to one must be checked against the other.
 - A review that finds a security-sensitive diff is longer and asks the user a question.
 - Live verification has not yet been run against a real project through `/review` (see Review Date).
 

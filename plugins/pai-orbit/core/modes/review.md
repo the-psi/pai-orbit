@@ -74,7 +74,7 @@ Check each changed file against:
 - No disabled tests or skipped assertions without a documented reason
 
 **Security trigger (automatic)**
-If the diff touches any of: auth or sessions, role/permission checks, HTTP routes, user input handling, file uploads or XML parsing, outbound HTTP calls, CORS or rate limiting, client-side rendering of external data, logging, CI/CD pipelines, Dockerfiles, Kubernetes/Terraform or other IaC, or dependency manifests — run the **Security pass** below after this review and link its report from the Summary. Say so in one line ("Diff touches auth and routes — running the security pass"). Skip silently only when none of these apply.
+If the diff touches any of: auth or sessions, role/permission checks, HTTP routes, user input handling, file uploads or XML parsing, outbound HTTP calls, CORS or rate limiting, client-side rendering of external data, logging, CI/CD pipelines, Dockerfiles, Kubernetes/Terraform or other IaC, or dependency manifests — run the **Security pass** below **before** writing the review report in step 4, so the Summary can link its report. Say so in one line ("Diff touches auth and routes — running the security pass"). Skip silently only when none of these apply.
 
 #### 4. Produce the review report
 
@@ -234,22 +234,11 @@ Work through each category. For each finding: report `file:line — description 
 
 ### Live verification of changed routes
 
-Reading code shows a route *looks* unprotected; a request shows whether it is. When the diff adds or changes HTTP routes, auth or role checks, finish the checklist and then ask the user:
-
-> "Live verification is required for these changed routes: `<list>`. Shall we run it against your local instance?"
-
-Run it only after a yes. Never run it silently, and never run it just because a server happens to be listening.
-
-Rules (these mirror the `security-scan` skill's live-testing gate; this mode keeps them inline so every tool gets them):
-- **Local instance only.** The target is an instance the user started on their own machine (`localhost`, `127.0.0.1` or `::1`) with synthetic data. Any other host (staging, production, third-party) is refused — check from source only.
-- **Throwaway accounts only.** Use an account created only for testing, from a `credentials` file the user says they made for this, or one they give you. Never a real person's account. Confirm the host and account with the user before the first request.
-- **Changed routes only.** Probe just the routes in the diff, not the whole API — for example: does an unauthenticated request get 401/403; does a low-privilege account get 403 on a route the diff guards; does a response contain a field the diff meant to hide.
-- **Reads only.** No POST, PUT, PATCH or DELETE and no test-data creation. State-changing routes are verified from source and marked "source only".
-- **Small and sequential.** One request at a time, about 30 in total. Stop on any error you do not understand.
-- **A refusal is final.** If the harness blocks a request, report the block and the source-only evidence. Do not retry, re-encode or route around it.
-- **No local instance, or the user says no:** skip the step, keep the source-only findings, and record "Live verification: skipped (<reason>)" in the report.
-
-Tag each affected finding `live-confirmed`, `live-not-reproduced` or `source only`. A finding the live probe cannot reproduce is not dropped: say what was tried and keep it at its source-based severity until the user decides.
+When the diff adds or changes HTTP routes, auth or role checks, finish the checklist and then follow `reference/live-verification.md`:
+1. **Filter** the changed routes to those that can be probed under the rules (read routes; mutating routes stay `source only`). If none are left, skip and record why — do not ask.
+2. **Show the user the list** with what each probe would check, and let them tick what to run. Run only the ticked items, only after a yes.
+3. **Rules in short:** local instance only, throwaway accounts only, reads only, one request at a time (about 30 in total), a harness refusal is final.
+4. **Tag** each affected finding `live-confirmed`, `live-not-reproduced` or `source only`, and fill the `Live verification:` line in the report.
 
 For a full assessment of a whole repository or a deployed environment (full-coverage dynamic testing, dependency lookups, retesting a fix tracker), use the `security-scan` and `security-scan-retest` skills — this pass only reviews the diff.
 

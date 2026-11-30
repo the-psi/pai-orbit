@@ -609,7 +609,7 @@ resolved. Never fill positionally — parameter order in a spec is not a reliabl
 **Vary exactly one parameter in a differential test.** When running an IDOR-style differential, hold
 every OTHER parameter at its own correctly resolved real value, and vary only the one parameter
 actually under test. When an endpoint has more than one candidate parameter to vary, prefer the one
-whose name matches a tenant-scoping pattern (`/brandid|tenantid|companyid/i`) over "whichever parameter
+whose name matches a tenant-scoping pattern (`/tenantid|orgid|accountid|companyid/i`) over "whichever parameter
 happens to be last in the path" — the tenant-scoping dimension is usually where the real authorization
 boundary lives.
 
