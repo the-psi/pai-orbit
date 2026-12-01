@@ -67,6 +67,22 @@ Cases: configured upgrade (AC-1..3), repeat update no diff (AC-7), inline-`repo=
 ### D8 — Hook re-trust notice → only when hook content changed (Option A)
 Compare existing vs new bytes (`Buffer.equals`) for hook scripts, wrappers, and `hooks.json` before writing. If any changed: print "N hooks changed — run `/hooks` to re-trust" with the list. A second `update` changes nothing, so prints nothing.
 
+### D9 — Warn when `update` preserves a weak security setting (follow-up, 2026-12-01)
+`update` keeps `.codex/config.toml` untouched (D5), which also silently keeps weak security values. A security review flagged this. Decided one question at a time:
+
+1. **Keys watched → only `approval_policy` and `sandbox_mode`.** These are the only keys the template presents as security posture. `max_threads` / `max_depth` are resource bounds (and currently inert, see #87). Rejected: watching other keys (speculative, grows with Codex) and a configurable watch list (over-engineered).
+2. **What is "weak" → exactly `approval_policy = "never"` and `sandbox_mode = "danger-full-access"`.** The shipped default is the middle of each three-value scale, so this equals "weaker than default". Stricter values (`untrusted`, `read-only`), a missing key (Codex's own default applies), and commented-out lines are quiet. Match is a line match on top-level keys, no TOML parser. Rejected: flag anything ≠ default (false alarms on safer settings) and warn on unrecognised values (false alarms when Codex adds values).
+3. **Behaviour → warning in the update summary only; the user's value is never changed; exit code stays 0.** Rejected: non-zero exit (breaks pipelines for a deliberate choice) and interactive downgrade (breaks `npx` non-interactive runs and "never modified").
+4. **Frequency and wording → warn on every update while the value is weak; stateless.** Quiet once fixed, which satisfies "repeat updates stay quiet unless the setting is weak". Rejected: first-time-only (needs a state file; a weak setting would go silent again). Possible later follow-up: an `# pai-orbit: accepted-risk` comment to silence deliberate choices (not in scope).
+
+Wording, printed under its own heading in the summary (not inside Notes):
+```
+Security warnings (your values were kept, not changed):
+  - .codex/config.toml: approval_policy = "never" — Codex runs commands without asking. pai-orbit default: "on-request".
+  - .codex/config.toml: sandbox_mode = "danger-full-access" — no sandbox. pai-orbit default: "workspace-write"; use only inside an already-sandboxed CI environment.
+```
+Constraints held: change stays in `adapters/codex/install.js` (no core hook change), no parser dependency, existing values never modified. Reversible: yes. Implementation is a new build task (below).
+
 ## Update flow
 
 ```mermaid
@@ -93,7 +109,7 @@ sequenceDiagram
 ```
 
 ## Summary output (REQ-12)
-Four lists printed at the end: **preserved**, **added**, **migrated**, **conflicts** (plus backups), then the re-trust warning when hooks changed.
+Four lists printed at the end: **preserved**, **added**, **migrated**, **conflicts** (plus backups), then the re-trust warning when hooks changed. Per D9, a **Security warnings** block is printed when a preserved `config.toml` has a weak `approval_policy` or `sandbox_mode`.
 
 ## Release and compatibility
 - No `dist/codex/` layout change; installer behaviour change only. Patch bump to **1.11.2** in `plugin.json` and the README/CLAUDE.md version references, with a migration note: existing installs upgrade in place; first update may report AGENTS.md/README conflicts and `.pai-orbit-old` backups (constraint 7).
@@ -111,6 +127,7 @@ Four lists printed at the end: **preserved**, **added**, **migrated**, **conflic
 3. `setup-append.md` guard + §3 text.
 4. Docs, README text in `build.sh`, usage text, version bump 1.11.2 + migration note, rebuild `dist/`.
 5. ADR (see session close).
+6. D9 follow-up: in `install.js`, after the `config.toml` merge, line-match top-level `approval_policy` / `sandbox_mode` (ignore comments, stop at first `[table]`) and print the Security warnings block when weak; tests for weak, safe, missing-key, and repeat-update cases; document in `docs/codex-install-and-usage.md`.
 
 ## Open questions
 - [x] How to verify AC-9 (`$setup` re-run): text check in tests + manual `$setup` re-run on a configured project (SPARDHA copy, 2026-11-28): retained team/lint/hook settings, asked only for the unfilled board and branch fields.

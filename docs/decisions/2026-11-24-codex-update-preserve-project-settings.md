@@ -46,6 +46,8 @@ Convention future contributors must follow: any new project-owned file shipped i
 - New keys inside existing `config.toml` tables are only reported.
 - `$setup` re-run safety is prompt text and cannot be fully tested deterministically.
 
+- Preserving `.codex/config.toml` also preserves weak security values. Addendum 2026-12-01 (design D9): `update` prints a "Security warnings" block on every update while `approval_policy = "never"` or `sandbox_mode = "danger-full-access"`; it never changes the value and exits 0.
+
 **Neutral:**
 - No `dist/codex/` layout change; patch bump 1.11.2 with a migration note (constraint 7).
 
