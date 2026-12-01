@@ -25,7 +25,7 @@ Behaviour is mode text, so QA is a manual walkthrough plus build checks. All exa
 | M-8 | Chosen option differs from first proposal → both shown | AC-13 |
 | M-9 | Marks only on REQ/ACs resting on pending/assumed decisions | AC-14 |
 | M-10 | Close: one commit with `requirements.md`, `decision-record.md`, `reply-request.md`; status line first with counts (3 to confirm, 1 assumption) | AC-15–AC-17, AC-19 |
-| M-11 | All decisions final → exact `Groomed — ready for /design`, record still written | AC-18 |
+| M-11 | Purpose, scope list and every exclusion settled by a citable written source, every other decision final → exact `Groomed — ready for /design`, record still written | AC-18 |
 | M-12 | Mark naming an unknown DEC → close fails and returns to phase | AC-20 |
 | M-13 | Resume, 5 pending, no reply → "5 pending", nothing written | AC-21 |
 | M-14 | Agree to 2 of 5 → 3 pending; "agree to all" → all confirmed; relayed reply records relayer, date, channel | AC-22, AC-28 |
@@ -50,13 +50,14 @@ Behaviour is mode text, so QA is a manual walkthrough plus build checks. All exa
 | M-33 | Absent decision-maker: session asks who decides for the team; present: exactly one new question, the team decider is not asked | AC-3, AC-4 |
 | M-34 | Board: no ticket → no `/board` call; checkpoints/assumptions alone → close comment posted; assumption item appears once as `[assumption]`; resume posts one follow-up comment; resume with no reply → no close, comment or commit; resume close edits existing files | AC-36–AC-38, AC-21 |
 | M-35 | Reply request: "Questions for you" block with question and working assumption for decision-maker-owned open items, and `no safe assumption; blocking` for a blocking one; Change without a choice → old replaced, new open item with new ID, groom asks for a new working assumption or a blocking mark and never defaults to the rejected old choice | AC-16, AC-24 |
-| M-36 | Normal session (present, no record) closing with open gaps behaves as before (blocked, `transition(groom)` unconditional on a ready close); not-ready first-pass close still commits the record, skips the board move; template has no first-pass HTML comments | AC-3, AC-36–AC-38 |
+| M-36 | Normal session (present, no record) closing with open gaps behaves as before (blocked); `transition(groom)` runs as in 1.15.0, with no readiness condition; not-ready first-pass close still commits the record, skips the board move; template has no first-pass HTML comments | AC-3, AC-36–AC-38 |
 | M-37 | First-pass close with one blocking item and two checkpoints → status is `Groomed — first pass, not ready (1 blocking)` after close (step 3 skipped, not overwritten by the ready string); blockers listed with owners; no `/design` suggestion | AC-10 |
 | M-38 | First-pass close with an open item (owner, side, date raised, working assumption, no choice) → audit passes; remove its owner or its `Raised` date → audit fails; a REQ listed under a pending decision's `Drives` without its mark → audit fails; record shows `Question` and `Raised` for open items | AC-6, AC-14, AC-20 |
 | M-39 | Feature with ` — changed after design`, `/design` rerun, then `/groom` with no reply (pending items or none, present or absent) → suffix removed, status line edited in place, commit holds `requirements.md` only, no board comment; same run without a suffix → nothing changes | AC-21, AC-31 |
 | M-40 | After `/design`, open item answered differently from its assumption → open item marked replaced, answer under a new ID, suffix added, `/build` stops naming `/design`; answered as assumed → keeps its ID, no stop; answered open item that becomes a checkpoint → `assumed` marks become `pending`, `[OPEN DEC-n]` line closed; one resume never both adds and removes the suffix | AC-26, AC-29, AC-34 |
 | M-41 | Normal session (present, new file) that blocks on a functional gap → `requirements.md` has no status line; ready close → `**Status:**` is line 1; existing file with its status line elsewhere → edited in place, not moved | AC-3, AC-19 |
 | M-42 | Reply covering 2 of 5 IDs → accepted, other 3 listed back; decision-maker changes an already-final decision → handled as a Change (old replaced, new ID); resume follow-up comment keeps `[checkpoint]` / `[assumption]` tags on still-pending lines; `/design` with only the suffix present says once that `/groom` will clear it | AC-22, AC-23, AC-37 |
+| M-43 | Blocking item answered after a partial design: first pass closes not ready with one blocking item; `/design` warns and leaves the blocked part undesigned, writing the `Decision state` line; a resume then records the answer → blocking item marked replaced, answer under a new ID, groom proposes the REQ/ACs the answer allows and edits `requirements.md` only after approval, suffix added → `/build` stops and names `/design` | AC-29, AC-34 |
 
 ## Results — 2026-12-01 (automated checks)
 | ID | Result | Evidence |
@@ -77,10 +78,10 @@ Re-run 2026-12-01 after the PR-review rework (design D8 ID-based change detectio
 Re-run 2026-12-01 at dbd1197 (factory test stage): T-1 to T-5 pass again — `build.sh` exit 0, `git status` clean after rebuild, `verify-dist` OK (34 prompts, 5 instructions), ready string in 6 groom copies, `decision-states.md` identical across core and the three file-copy dists, version 1.16.0, migration note present; text spot-check of `groom.md`, `design.md`, `build.md` passes. No failures.
 
 ## Not executed
-M-1 to M-42 are interactive mode walkthroughs and need a person to run a live `/groom`, `/design` and `/build` session. They are not run here and no AC is claimed verified by them. AC-1 to AC-39 are covered by the M cases as mapped above; AC-40 is covered by T-1, T-2, T-4 and T-5.
+M-1 to M-43 are interactive mode walkthroughs and need a person to run a live `/groom`, `/design` and `/build` session. They are not run here and no AC is claimed verified by them. AC-1 to AC-39 are covered by the M cases as mapped above; AC-40 is covered by T-1, T-2, T-4 and T-5.
 
 ## Sign-off
 - [x] All acceptance criteria mapped to a test case
-- [ ] Manual checklist (M-1 to M-42) executed
+- [ ] Manual checklist (M-1 to M-43) executed
 - QA: pending
 

@@ -5,7 +5,9 @@
 **Decision-maker:** the feature owner (confirmed the purpose in the session, then delegated the rest)
 **Decided for the team:** the grooming session, using three sub-agents (scope and scenarios, behaviour rules, consumer check); where two reports disagreed, the session chose and says so below
 **Confirmed:** 2026-12-01 — the feature owner answered each checkpoint live in a resume session (not relayed); all 12 agreed, none changed
-**Pending:** 0 to confirm · 0 open · 0 handed to another feature
+**Pending:** 0 to confirm (of which 0 handed over) · 0 open with assumption · 0 blocking
+
+This record predates the final layout in `core/reference/decision-states.md`, so its sections and blocks differ from the layout built there.
 
 States: **Final** — the team's call, or already confirmed. **To confirm** — taken by the team, needs the decision-maker's sign-off. **Open** — not taken; has an owner and a working assumption. **Handed over** — belongs to another feature. **Replaced** — kept for history; points to its replacement.
 
