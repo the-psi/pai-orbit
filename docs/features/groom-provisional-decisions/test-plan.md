@@ -53,6 +53,8 @@ Behaviour is mode text, so QA is a manual walkthrough plus build checks. All exa
 | T-5 | Pass | `plugin.json`, `package.json`, `CLAUDE.md`, README header at 1.16.0; README has the v1.16.0 migration note; ADR `2026-12-01-groom-first-pass-readiness.md` and `docs/capabilities.md` updated |
 | Text spot-check | Pass | `groom.md` contains presence question, `reply-request.md`, `changed after design`, handed-over state and `transition(groom)`; `design.md` and `build.md` contain `Decision state` and checkpoint handling |
 
+Re-run 2026-12-01 after commit 28c78fc (resume records answers one at a time): T-1 to T-5 and the text spot-check pass again; rebuild leaves `git status` clean.
+
 ## Not executed
 M-1 to M-27 are interactive mode walkthroughs and need a person to run a live `/groom`, `/design` and `/build` session. They are not run here and no AC is claimed verified by them. AC-1 to AC-39 are covered by the M cases as mapped above; AC-40 is covered by T-1, T-2, T-4 and T-5.
 
