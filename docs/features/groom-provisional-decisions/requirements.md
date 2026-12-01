@@ -180,7 +180,7 @@ Entry
 
 Logging and states
 5. REQ-5 (Scenario 3): In a first-pass session the purpose, the scope list and each scenario are still confirmed explicitly by the team member in the session, scenarios one at a time.
-6. REQ-6 (Scenario 3): Groom logs each decision the session explicitly took — the purpose, each debated scope inclusion or exclusion, each scenario exclusion, each consumer exclusion or override, each Phase 1 assumption, and each Phase 3 choice among options — with a stable ID, the options considered (at least two, or the reason only one was viable), the choice, the reason, who took it, the date, and the REQ/AC IDs it drives. It never logs a decision the session did not take, and never logs a how-question.
+6. REQ-6 (Scenario 3): Groom logs each decision the session explicitly took — the purpose, the confirmed scope list (as one decision), every exclusion (one decision each, even when not debated), each scenario exclusion, each consumer exclusion or override, each Phase 1 assumption, and each Phase 3 choice among options — with a stable ID, the options considered (at least two, or the reason only one was viable), the choice, the reason, who took it, the date, and the REQ/AC IDs it drives. It never logs a decision the session did not take, and never logs a how-question.
 7. REQ-7 (Scenarios 3, 4): Each decision is classified by a two-question test. If a written source the team can cite already settles it, it is final and the source is cited. Otherwise it is a checkpoint when it (a) changes what an end user sees, can do or is told, (b) affects money, commercial, legal, compliance or privacy terms, (c) sets what is in or out of the feature or who owns something — the purpose, the scope list, every exclusion, every hand-over, (d) contradicts or extends a written source or an earlier statement by the decision-maker, or (e) would be costly or impossible to undo once built. Anything else is final. When in doubt, checkpoint.
 8. REQ-8 (Scenario 4): The team may raise any decision to a checkpoint, and may not lower one the rule caught.
 9. REQ-9 (Scenario 5): An open item records the question, a named owner and which side they are on (decision-maker, team, third party), the team's working assumption, the REQ/AC IDs resting on it, and the date raised.
@@ -284,7 +284,7 @@ No functional open items. Design questions for `/design`:
 
 ## Acceptance criteria
 - AC-1 (Scenario 1): Given `/groom` with no statement about the decision-maker, the presence question appears after the ticket and related-story gates and before any Phase 1 output; an empty or off-topic reply gets the question again.
-- AC-2 (Scenario 1): Given an invocation that states the decision-maker is absent, groom does not ask the presence question and asks only who they are.
+- AC-2 (Scenario 1): Given an invocation that states the decision-maker is absent, groom does not ask the presence question and asks only who they are and who decides for the team.
 - AC-3 (Scenario 2): Given "present" on a feature with no record, the prompts shown and files written match 1.15.0 apart from the one entry question, and no decision record exists after close.
 - AC-4 (Scenario 3): Given "absent", the decision record written at close names the decision-maker and the team decider.
 - AC-5 (Scenario 3): In a first-pass session, Scenario 2 is not presented until Scenario 1 has an explicit In / Out / Revise answer.
