@@ -182,7 +182,7 @@ docs/
 ├── architecture/  Declared system architecture — system.md (structure), constraints.md (rules), stack.md (tech)
 ├── domain/        Expert knowledge — the science or logic behind the product
 ├── processes/     To-be swimlane maps — JSON specs, generated SVGs, narratives, INDEX.md (/process-map)
-├── features/      One folder per feature: ux.md, requirements.md, design.md, test-plan.md
+├── features/      One folder per feature: ux.md, requirements.md, design.md, test-plan.md (plus decision-record.md and reply-request.md after a first-pass groom)
 ├── decisions/     Architecture Decision Records (ADRs) — named YYYY-MM-DD-<slug>.md
 ├── plans/         Planning and prioritisation notes
 ├── reports/       Data analysis findings

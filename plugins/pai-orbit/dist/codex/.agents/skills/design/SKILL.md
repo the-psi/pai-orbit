@@ -31,7 +31,7 @@ Switch out when:
    - **Purely additive change (new endpoint, new field, no existing consumers affected):** state "No shared interface changes detected — skipping analysis" and proceed.
    - **Developer explicitly states analysis is done or change is self-contained:** acknowledge ("Noted — proceeding without analysis") and proceed.
 
-**At session start — decision-state check (after the impact gate, before design discussion):** if `<docs root>/features/<feature>/decision-record.md` exists, follow `reference/decision-states.md`: list pending checkpoints, assumption items and any decision replaced since the last design, and ask for one acknowledgement. On a not-ready feature, warn, point to `/groom`, and do not design the part resting on the blocking item. Name the pending ID next to any design decision that rests on it (and again if the decision is irreversible). Always write `**Decision state:** <date> · pending: DEC-… · assumed: DEC-…` in `design.md` when a decision record exists, even when nothing is pending (use `pending: none · assumed: none`), so `/build` can date the design. Keep the replaced-since-design listing even when nothing is pending. Never edit the record or `requirements.md`. Show nothing only when there is no record, or nothing is pending and no decision was replaced since the last design.
+**At session start — decision-state check (after the impact gate, before design discussion):** if `<docs root>/features/<feature>/decision-record.md` exists, follow `reference/decision-states.md`: list pending checkpoints, assumption items and any decision changed since the last design (replaced, withdrawn or added — decided by IDs, not dates), and ask for one acknowledgement. On a not-ready feature, warn, point to `/groom`, and do not design the part resting on the blocking item. Name the pending ID next to any design decision that rests on it (and again if the decision is irreversible). Always write `**Decision state:** <date> · highest: DEC-<n> · live: DEC-… · pending: DEC-… · assumed: DEC-…` in `design.md` when a decision record exists, even when nothing is pending (`none` for an empty list), so `/build` can tell whether a decision changed after the design; `highest` is the largest ID in the record and `live` the IDs not replaced or withdrawn. Keep the changed-since-design listing even when nothing is pending. Never edit the record or `requirements.md`. Show nothing only when there is no record, or when nothing is pending, no decision changed since the last design and the status has no `changed after design` suffix.
 
 - Resolve the docs root per `reference/docs-path-resolution.md` (config: `.codex/pai-orbit-config.md → ## System Docs`).
 - Read `AGENTS.md` for project architecture context before designing
@@ -87,9 +87,11 @@ File: `<docs root>/features/<feature>/decision-record.md`, beside `requirements.
 **First pass:** <date>
 **Decision-maker:** <name or role>
 **Decided for the team:** <who decided for the team in the session>
-**Pending:** N to confirm · M open · K handed to another feature
+**Pending:** <N> to confirm (of which <H> handed over) · <M> open with assumption · <K> blocking
 
 States legend (one line each).
+
+## Decisions
 
 ### DEC-n — <title>
 - Options: ✓ <chosen> · <other> · <first proposed, if different> (first proposed)
@@ -99,15 +101,28 @@ States legend (one line each).
 - State: final | to confirm | open | handed over | replaced | withdrawn
 - Taken: <date, by whom>
 - Confirmed: <date, by whom; "relayed by <name> via <channel>" when relayed>
-- Owner: <name> (<decision-maker | team | third party>)        # open items
-- Assumption: <text>                                             # open items
-- Replaced by: DEC-m · Replaced on: <date>                       # replaced
-- Withdrawn: <reason>                                            # withdrawn
+- Owner: <name> (<decision-maker | team>)                         # open items
+- Assumption: <text>                                              # open items
+- Receiving feature: <feature>                                    # handed over
+- Why handed over: <reason>                                       # handed over
+- Assumed meanwhile: <what this feature assumes>                  # handed over
+- Replaced by: DEC-m · Replaced on: <date>                        # replaced
+- Withdrawn: <reason>                                             # withdrawn
+
+## Third-party items (for information — no choice asked of the decision-maker)
+
+### DEC-n — <title>
+- Question: <text>
+- Owner: <third party> · Chased by: <team member>
+- Assumption: <text, or BLOCKING>
+- Drives: REQ-…, AC-…
 ```
+
+Counts (one meaning everywhere): **N** = pending checkpoints, including pending hand-overs (**H** of them); **M** = open items (any owner, third parties included) that carry a working assumption; **K** = blocking open items (no safe assumption). The status strings use the same N, M and K: `ready` shows N and M; `not ready` shows K. A hand-over counts in N only, never in M or K.
 
 IDs are `DEC-<n>`, numbered from 1 per feature, never reused or renumbered. Nothing is deleted. Replaced (points to a successor) and withdrawn (no successor, has a reason) are closed states, never counted as pending. Groom rewrites the `Pending` header on every state change; if a reader finds it disagrees with the DEC blocks, recompute from the blocks and say so.
 
-Log only what-and-for-whom decisions the session explicitly took (purpose, debated scope inclusions/exclusions, scenario exclusions, consumer exclusions/overrides, Phase 1 assumptions, Phase 3 choices among options), each with at least two options or the reason only one was viable. Never log a how-question (storage, schema, API) and never a decision the session did not take.
+Log what-and-for-whom decisions the session explicitly took: the purpose, the confirmed scope list (one decision) and every exclusion (one decision each, even when not debated), scenario exclusions, consumer exclusions/overrides, Phase 1 assumptions, Phase 3 choices among options — each with at least two options or the reason only one was viable. Never log a how-question (storage, schema, API) and never a decision the session did not take.
 
 ## States
 
@@ -126,9 +141,9 @@ An assumption is **safe** only if, when wrong, the rework is limited to the list
 
 ## Marks and tags
 
-- In `requirements.md`, a suffix at the end of each REQ/AC line: `[DEC-4 pending]` (pending checkpoint), `[DEC-9 assumed]` (working assumption); several allowed. Remove a mark in the session that confirms the decision. A revised REQ/AC keeps its number; a removed one is struck through with `(removed — DEC-n)`.
+- In `requirements.md`, a suffix at the end of each REQ/AC line: `[DEC-4 pending]` (pending checkpoint), `[DEC-9 assumed]` (working assumption); several allowed. A REQ/AC resting on a Phase 1 assumption gets `[DEC-n assumed]`; one resting on a hand-over gets `[DEC-n pending]` (a hand-over is a checkpoint). Feature-wide decisions (the purpose, the scope list, exclusions) add no per-REQ mark; they are counted in N and shown in the reply request. Remove a mark in the session that confirms the decision. When a decision is replaced, re-point each mark to the successor, or remove it where the REQ/AC no longer rests on one; a withdrawn decision's marks are removed. A mark that names a replaced or withdrawn decision fails the close audit. A revised REQ/AC keeps its number; a removed one is struck through with `(removed — DEC-n)`.
 - Functional open items stay in `## Open questions`: `- [ ] <question> — owner: <name> (<side>) — assumption: <text> [OPEN DEC-n]`, or `— BLOCKING [OPEN DEC-n]`.
-- Board comment tags: `[open question]`, `[checkpoint]`, `[assumption]`, each with ID and owner, e.g. `- [checkpoint] DEC-4 <summary> — owner: <decision-maker>`. Blocking items are written as `[open question]`.
+- Board comment tags: `[open question]`, `[checkpoint]`, `[assumption]`, each with ID and owner, e.g. `- [checkpoint] DEC-4 <summary> — owner: <decision-maker>`. Each item is posted once, under one tag: a blocking open item and a design question are `[open question]`; an open item with a working assumption is `[assumption]` only, never also `[open question]`.
 
 ## Status strings
 
@@ -137,20 +152,24 @@ First line of a newly written `requirements.md`: `**Status:** <value>`. Existing
 - `Groomed — ready for /design` — exact text, unchanged; only when no checkpoint and no functional open item is pending.
 - `Groomed — first pass, ready for /design (<N> to confirm, <M> assumptions)` — N = pending checkpoints including pending hand-overs; M = open items carrying a working assumption.
 - `Groomed — first pass, not ready (<K> blocking)` — K = blocking open items.
-- Optional suffix after a change landed once `design.md` exists: ` — changed after design`.
+- Optional suffix ` — changed after design`: groom adds it only when a resume replaced, withdrew or added a decision, or changed a REQ/AC, and `design.md` exists — never on an Agree-only resume. Groom removes it on the next `/groom` run on the feature once `design.md`'s `Decision state` shows no change since the design (`/design` has rerun); with everything confirmed the status is then exactly `Groomed — ready for /design`. `/design` and `/build` never edit it.
 
 ## Reading the record in `/design` and `/build`
 
-Read it by path. List: pending checkpoints (IDs + one-line summary), assumption items, and decisions replaced since the last design ("replaced since the last design" = any `Replaced on:` date later than the date in `design.md`'s `**Decision state:** <date> · pending: DEC-… · assumed: DEC-…` line). Ask for **one** acknowledgement per session, not one per item. If the record and `requirements.md` disagree (a mark names an unknown DEC), report "record inconsistent" and treat the feature as not ready. Say nothing only when there is no record, or when nothing is pending **and** no decision was replaced since the design's `Decision state` date **and** the status has no `changed after design` suffix; a replaced decision is listed even when nothing is pending. `/design` always writes the `Decision state` line when a record exists, using `pending: none · assumed: none` if empty.
+Read it by path. List: pending checkpoints (IDs + one-line summary), assumption items, and decisions changed since the last design. `/design` writes in `design.md` the line `**Decision state:** <date> · highest: DEC-<n> · live: DEC-… · pending: DEC-… · assumed: DEC-…` whenever a record exists, writing `none` for an empty list. `highest` is the largest ID in the record at design time; `live` is every ID not replaced or withdrawn then.
+
+"Changed since the design" is decided by IDs, never by dates (a date-only comparison misses a decision replaced the same day): it is true when a `live` ID is now replaced or withdrawn, or the record holds an ID above `highest`. An Agree-only resume changes no ID and never triggers it.
+
+Ask for **one** acknowledgement per session, not one per item. If the record and `requirements.md` disagree (a mark names an unknown DEC), report "record inconsistent" and treat the feature as not ready. Say nothing only when there is no record, or when nothing is pending **and** no decision changed since the design **and** the status has no `changed after design` suffix.
 
 - Not ready (status `first pass, not ready`, or a blocking item): `/design` warns, points to `/groom`, and does not design the blocked part; `/build` stops and names `/groom`.
-- Replaced after the design: `/build` stops and names `/design`. With a record but no `Decision state` line, treat the design as undated and warn once instead of stopping.
+- Changed after the design: `/build` stops and names `/design`. With a record but no `Decision state` line, treat the design as undated and warn once instead of stopping. A `changed after design` suffix alone does not stop `/build`; when the design is current, say once that `/groom` will clear it.
 
 ## Replies (groom resume only)
 
-Before recording any reply, ask whether the decision-maker is in the session or the reply is relayed. Agree confirms (who, when); "agree to all" is accepted only when unambiguous; silence is never agreement. Change keeps the old decision as replaced and creates a new one under a new ID (final if the note settles it, otherwise a checkpoint); a Change with no usable choice becomes an open item owned by the decision-maker. An unknown or replaced ID, or an Agree whose note adds a condition ("only if…"), is recorded for nobody: report it and ask the team. When the decision-maker is in the session, go through the pending items one at a time and record each answer. An answered open item becomes a decision: final when the decision-maker gave the answer; an answer from a third party or the team is classified by the checkpoint test and never logged as final without it.
+Presence was asked once at the groom entry gate; do not ask it again. When the decision-maker is absent, a reply is relayed: ask only who relayed it and through which channel. Agree confirms (who, when); "agree to all" is accepted only when unambiguous; silence is never agreement. Change keeps the old decision as replaced and creates a new one under a new ID (final if the note settles it, otherwise a checkpoint); a Change with no usable choice replaces the old decision with a **new** open item (new ID, never the same DEC turned open), owned by the decision-maker, whose working assumption is the old choice when that is safe and otherwise blocking. An unknown or replaced ID, or an Agree whose note adds a condition ("only if…"), is recorded for nobody: report it and ask the team. When the decision-maker is in the session, go through the pending items one at a time and record each answer. An answered open item becomes a decision: final when the decision-maker gave the answer; an answer from a third party or the team is classified by the checkpoint test and never logged as final without it.
 
-The reply request is plain text with no repo links: one block per pending checkpoint `DEC-n — <one-line summary> — Agree / Change`, a "For information" list of third-party items (no choice), and one line telling how to reply (e.g. "Reply 'Agree to all', or 'DEC-3 Agree, DEC-5 Change: <what you want>'"). Groom never sends it.
+The reply request is plain text with no repo links: one block per pending checkpoint `DEC-n — <one-line summary> — Agree / Change`; a "Questions for you" block with each open item owned by the decision-maker (`DEC-n — <question> — we assume: <working assumption>`; they answer it, they do not Agree/Change); a "For information" list of third-party items (no choice); and one line telling how to reply (e.g. "Reply 'Agree to all', or 'DEC-3 Agree, DEC-5 Change: <what you want>'"). Groom never sends it.
 
 ---
 

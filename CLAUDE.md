@@ -167,7 +167,7 @@ Hooks are shell scripts wired to Claude Code tool use events. They run outside C
 docs/
 ├── domain/       Expert knowledge, business rules (produced by /domain)
 ├── processes/    To-be swimlane maps: specs/*.json → svg/, narratives, INDEX.md (produced by /process-map)
-├── features/     One subfolder per feature, each with ux.md, requirements.md, design.md, test-plan.md
+├── features/     One subfolder per feature, each with ux.md, requirements.md, design.md, test-plan.md (plus decision-record.md and reply-request.md after a first-pass groom)
 ├── decisions/    Architecture Decision Records (ADRs)
 ├── epics/        Epic tracking files
 ├── plans/        Planning and prioritization notes

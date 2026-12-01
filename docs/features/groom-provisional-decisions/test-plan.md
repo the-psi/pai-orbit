@@ -42,6 +42,15 @@ Behaviour is mode text, so QA is a manual walkthrough plus build checks. All exa
 | M-25 | Feature with no record in all three modes → no warning, nothing written | AC-35 |
 | M-26 | No ticket → files written, no board call; with ticket → three tags, `transition(groom)` only on ready status | AC-36–AC-38 |
 | M-27 | Related open-story change on a feature with a record → logged as a decision | AC-39 |
+| M-28 | Four routing cases at the entry gate: no record/present → as before; no record/absent → first pass; record/present and record/absent → Resume, never a new first pass; presence asked once, resume asks only relayer and channel; nothing pending + Related open-story change → logged as a decision | AC-1–AC-3, AC-21, AC-39 |
+| M-29 | Same-day replace: `/design` writes `Decision state` with `highest`/`live` IDs; groom replaces a live DEC the same day → `/build` stops naming `/design`; Agree-only resume → no stop, no `changed after design` suffix | AC-26, AC-34 |
+| M-30 | Suffix lifecycle: added only on replace/withdraw/add/REQ-AC change with `design.md` present; after `/design` reruns, next `/groom` run removes it and writes exactly `Groomed — ready for /design` | AC-26, AC-31 |
+| M-31 | Record layout carries `Chased by`, `Receiving feature`, `Why handed over`, `Assumed meanwhile`; third-party items listed apart; header and status use the same N/M/K | AC-9, AC-11, AC-12, AC-17 |
+| M-32 | Confirmed scope list and every exclusion logged even if undebated; Phase 1 assumption → `[DEC-n assumed]`, hand-over → `[DEC-n pending]`; no per-REQ mark for purpose/scope; mark on a replaced decision fails the audit | AC-7, AC-14, AC-20 |
+| M-33 | Absent decision-maker: session asks who decides for the team | AC-4 |
+| M-34 | Board: no ticket → no `/board` call; checkpoints/assumptions alone → close comment posted; assumption item appears once as `[assumption]`; resume posts one follow-up comment; resume with no reply → no close, comment or commit; resume close edits existing files | AC-36–AC-38, AC-21 |
+| M-35 | Reply request: "Questions for you" block with question and working assumption for decision-maker-owned open items; Change without a choice → old replaced, new open item with new ID | AC-16, AC-24 |
+| M-36 | Normal session (present, no record) closing with open gaps behaves as before (blocked, `transition(groom)` unconditional on a ready close); not-ready first-pass close still commits the record, skips the board move; template has no first-pass HTML comments | AC-3, AC-36–AC-38 |
 
 ## Results — 2026-12-01 (automated checks)
 | ID | Result | Evidence |
@@ -57,10 +66,13 @@ Re-run 2026-12-01 after commit 28c78fc (resume records answers one at a time): T
 
 Re-run 2026-12-01 after commit 4b762c2 (/design and /build no longer hide a replaced decision when nothing is pending): T-1 to T-5 pass again — `build.sh` exit 0 with `git status` clean, `verify-dist` OK (34 prompts, 5 instructions), ready string present in all groom copies, `decision-states.md` identical across core and the three file-copy dists, version 1.16.0 everywhere, migration note present. Text check for M-23/M-24: `design.md` keeps the replaced-since-design listing when nothing is pending; `build.md` shows nothing only when nothing is pending, nothing replaced since the design's `Decision state` date and no `changed after design` suffix.
 
+Re-run 2026-12-01 after the PR-review rework (design D8 ID-based change detection, routing, counts, record fields, board rules, regression scoping): T-1 to T-5 pass (`build.sh` exit 0, `verify-dist` OK with 34 prompts and 5 instructions files, ready string intact in groom); M-28 to M-36 added for the new text.
+
 ## Not executed
-M-1 to M-27 are interactive mode walkthroughs and need a person to run a live `/groom`, `/design` and `/build` session. They are not run here and no AC is claimed verified by them. AC-1 to AC-39 are covered by the M cases as mapped above; AC-40 is covered by T-1, T-2, T-4 and T-5.
+M-1 to M-36 are interactive mode walkthroughs and need a person to run a live `/groom`, `/design` and `/build` session. They are not run here and no AC is claimed verified by them. AC-1 to AC-39 are covered by the M cases as mapped above; AC-40 is covered by T-1, T-2, T-4 and T-5.
 
 ## Sign-off
 - [x] All acceptance criteria mapped to a test case
-- [ ] Manual checklist (M-1 to M-27) executed
+- [ ] Manual checklist (M-1 to M-36) executed
 - QA: pending
+
