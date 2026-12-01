@@ -76,8 +76,9 @@ const KEEP_AND_APPEND = new Set(['.codex/pai-orbit-config.md', '.codex/team.md',
 const CONFLICT_SIDE_FILE = new Set(['AGENTS.md', 'README.md']);
 const SPLICE_CONFIGURE = new Set(['.codex/hooks/lint-python.sh', '.codex/hooks/lint-ts.sh']);
 
-const CONFIGURE_START = '# --- CONFIGURE';
-const CONFIGURE_END = '# --- END CONFIGURE ---';
+// Markers must sit at the start of a line, so a comment that merely mentions them cannot misalign the splice.
+const CONFIGURE_START = /^# --- CONFIGURE.*$/m;
+const CONFIGURE_END = /^# --- END CONFIGURE ---$/m;
 
 function chmodExec(file) {
   if (!file.endsWith('.sh')) return;
@@ -100,10 +101,10 @@ function writeIfChanged(dest, content) {
 
 // Split text into { before, block, after } around the CONFIGURE markers; null if absent.
 function splitConfigure(text) {
-  const s = text.indexOf(CONFIGURE_START);
-  const e = text.indexOf(CONFIGURE_END);
-  if (s === -1 || e === -1 || e < s) return null;
-  const end = e + CONFIGURE_END.length;
+  const s = text.search(CONFIGURE_START);
+  const endMatch = CONFIGURE_END.exec(text);
+  if (s === -1 || !endMatch || endMatch.index < s) return null;
+  const end = endMatch.index + endMatch[0].length;
   return { before: text.slice(0, s), block: text.slice(s, end), after: text.slice(end) };
 }
 
@@ -155,6 +156,20 @@ function mergeToml(userText, tplText) {
   return { text: out, added, newKeys };
 }
 
+// Count lines present in one text but not the other (multiset, order-insensitive).
+function lineDiffCounts(mine, theirs) {
+  const bag = new Map();
+  for (const l of mine.split('\n')) bag.set(l, (bag.get(l) || 0) + 1);
+  let added = 0;
+  for (const l of theirs.split('\n')) {
+    if (bag.get(l) > 0) bag.set(l, bag.get(l) - 1);
+    else added += 1;
+  }
+  let removed = 0;
+  for (const n of bag.values()) removed += n;
+  return { removed, added };
+}
+
 function newSummary() {
   return { preserved: [], added: [], migrated: [], conflicts: [], backups: [], warnings: [], hooksChanged: [], files: 0 };
 }
@@ -188,7 +203,11 @@ function installFile(src, dest, rel, s) {
   if (exists && CONFLICT_SIDE_FILE.has(rel)) {
     if (Buffer.compare(fs.readFileSync(dest), srcBuf) === 0) return;
     writeIfChanged(`${dest}.pai-orbit-new`, srcBuf);
-    s.conflicts.push(`${rel} differs from the new release — yours kept, new version at ${rel}.pai-orbit-new`);
+    const { removed, added } = lineDiffCounts(fs.readFileSync(dest, 'utf8'), srcBuf.toString('utf8'));
+    s.conflicts.push(
+      `${rel} differs from the new release (${removed} of your lines not in the release, ${added} release lines not in yours) — ` +
+        `yours kept, new version at ${rel}.pai-orbit-new; compare with: diff ${rel} ${rel}.pai-orbit-new`
+    );
     return;
   }
 

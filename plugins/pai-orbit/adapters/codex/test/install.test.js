@@ -114,6 +114,18 @@ test('inline repo= install from an older release migrates; old script backed up 
   assert.match(lintRuns(p, 'lint-ts-wrapper.sh', path.join(p, 'a.ts')), /a\.ts/);
 });
 
+test('a comment mentioning the markers cannot misalign the splice', () => {
+  const p = configuredProject();
+  const py = path.join(p, '.codex/hooks/lint-python.sh');
+  edit(py, (t) => t.replace('# --- CONFIGURE', '# note: keep the "# --- CONFIGURE" and END lines\n# --- CONFIGURE'));
+  install(p, 'update');
+  const after = fs.readFileSync(py, 'utf8');
+  assert.match(after, new RegExp(`repo="${p}"`));
+  assert.equal(after.match(/^# --- CONFIGURE/gm).length, 1, 'exactly one real start marker');
+  assert.equal(spawnSync('bash', ['-n', py]).status, 0, 'script is still valid shell');
+  assert.match(lintRuns(p, 'lint-python-wrapper.sh', path.join(p, 'a.py')), /a\.py/);
+});
+
 test('missing CONFIGURE markers: new script installed, old backed up, warned', () => {
   const p = configuredProject();
   const py = path.join(p, '.codex/hooks/lint-python.sh');
@@ -147,7 +159,8 @@ test('AGENTS.md / README.md conflicts keep the developer file, write side-file (
   const out = install(p, 'update');
   assert.equal(fs.readFileSync(path.join(p, 'AGENTS.md'), 'utf8'), 'project rules');
   assert.match(fs.readFileSync(path.join(p, 'AGENTS.md.pai-orbit-new'), 'utf8'), /\S/);
-  assert.match(out, /AGENTS\.md differs/);
+  assert.match(out, /AGENTS\.md differs.*\d+ of your lines not in the release, \d+ release lines not in yours/);
+  assert.match(out, /diff AGENTS\.md AGENTS\.md\.pai-orbit-new/);
   assert.doesNotMatch(out, /README\.md differs/, 'identical README is "unchanged", not a conflict');
   assert.ok(!fs.existsSync(path.join(p, 'README.md.pai-orbit-new')));
 });
