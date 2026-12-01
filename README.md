@@ -121,7 +121,7 @@ Workflow skills (`/git`, `/board`, `/analysis`, `/data-model`, `/process-map`, `
 
 > **`/groom` readiness gate** — before handing off to `/design`, `/groom` audits every open question and classifies it as a *functional gap* (what the system does — must be resolved) or a *design question* (how it does it — deferred to `/design`). The feature is not marked groomed until all functional gaps are closed. This prevents half-specified features from entering design.
 
-> **`/review security`** — the security-focused pass is a sub-mode of `/review`. Use `/review` for full code review, `/review security` for the OWASP checklist, or `/review full` for both in sequence. Critical and High findings block merge.
+> **`/review security`** — the security-focused pass is a sub-mode of `/review`. Use `/review` for full code review (it runs the security pass on its own when the diff touches auth, routes, input, outbound calls, CI/CD, IaC or dependencies, and first shows a short tick-list of the checks that apply), `/review security` for the security pass only, or `/review full` for both always. After the checklist it offers an opt-in, read-only live check of the changed routes on your local instance. Critical and High findings block merge.
 
 > **Migrating to v1.15.0 — modes now move their own ticket.** `/groom`, `/design`, `/build` and `/review` move the ticket at close-out using a `## Mode transitions` map that `/setup` writes.
 > - Re-run `/setup` once — it adds `## Mode transitions` to `.claude/pai-orbit-config.md` (existing sections untouched).
