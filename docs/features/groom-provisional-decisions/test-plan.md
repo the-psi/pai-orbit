@@ -68,6 +68,8 @@ Re-run 2026-12-01 after commit 4b762c2 (/design and /build no longer hide a repl
 
 Re-run 2026-12-01 after the PR-review rework (design D8 ID-based change detection, routing, counts, record fields, board rules, regression scoping): T-1 to T-5 pass (`build.sh` exit 0, `verify-dist` OK with 34 prompts and 5 instructions files, ready string intact in groom); M-28 to M-36 added for the new text.
 
+Re-run 2026-12-01 at dbd1197 (factory test stage): T-1 to T-5 pass again — `build.sh` exit 0, `git status` clean after rebuild, `verify-dist` OK (34 prompts, 5 instructions), ready string in 6 groom copies, `decision-states.md` identical across core and the three file-copy dists, version 1.16.0, migration note present; text spot-check of `groom.md`, `design.md`, `build.md` passes. No failures.
+
 ## Not executed
 M-1 to M-36 are interactive mode walkthroughs and need a person to run a live `/groom`, `/design` and `/build` session. They are not run here and no AC is claimed verified by them. AC-1 to AC-39 are covered by the M cases as mapped above; AC-40 is covered by T-1, T-2, T-4 and T-5.
 
