@@ -55,6 +55,8 @@ Behaviour is mode text, so QA is a manual walkthrough plus build checks. All exa
 
 Re-run 2026-12-01 after commit 28c78fc (resume records answers one at a time): T-1 to T-5 and the text spot-check pass again; rebuild leaves `git status` clean.
 
+Re-run 2026-12-01 after commit 4b762c2 (/design and /build no longer hide a replaced decision when nothing is pending): T-1 to T-5 pass again — `build.sh` exit 0 with `git status` clean, `verify-dist` OK (34 prompts, 5 instructions), ready string present in all groom copies, `decision-states.md` identical across core and the three file-copy dists, version 1.16.0 everywhere, migration note present. Text check for M-23/M-24: `design.md` keeps the replaced-since-design listing when nothing is pending; `build.md` shows nothing only when nothing is pending, nothing replaced since the design's `Decision state` date and no `changed after design` suffix.
+
 ## Not executed
 M-1 to M-27 are interactive mode walkthroughs and need a person to run a live `/groom`, `/design` and `/build` session. They are not run here and no AC is claimed verified by them. AC-1 to AC-39 are covered by the M cases as mapped above; AC-40 is covered by T-1, T-2, T-4 and T-5.
 
