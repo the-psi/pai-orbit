@@ -1,4 +1,4 @@
-**Status:** Draft — manual walkthrough
+**Status:** Build checks run 2026-12-01 — all pass; manual walkthrough pending a human QA
 **Requirements:** [requirements.md](requirements.md) · **Design:** [design.md](design.md)
 
 Behaviour is mode text, so QA is a manual walkthrough plus build checks. All examples are invented.
@@ -42,3 +42,21 @@ Behaviour is mode text, so QA is a manual walkthrough plus build checks. All exa
 | M-25 | Feature with no record in all three modes → no warning, nothing written | AC-35 |
 | M-26 | No ticket → files written, no board call; with ticket → three tags, `transition(groom)` only on ready status | AC-36–AC-38 |
 | M-27 | Related open-story change on a feature with a record → logged as a decision | AC-39 |
+
+## Results — 2026-12-01 (automated checks)
+| ID | Result | Evidence |
+|----|--------|----------|
+| T-1 | Pass | `build.sh` exit 0, all adapters complete; `git status` clean after rebuild, so committed `dist/` matches `core/` |
+| T-2 | Pass | `verify-dist: OK — 34 prompt file(s), 5 instructions file(s)` |
+| T-3 | Pass | Exact string in `core/modes/groom.md` and `reference/decision-states.md`; present in claude-code, cursor-plugin, cursor, copilot and codex groom copies (codex and copilot also in design/build) |
+| T-4 | Pass | `reference/decision-states.md` in claude-code, cursor-plugin and cursor dist, identical to core; codex and copilot groom/design/build reference it inline |
+| T-5 | Pass | `plugin.json`, `package.json`, `CLAUDE.md`, README header at 1.16.0; README has the v1.16.0 migration note; ADR `2026-12-01-groom-first-pass-readiness.md` and `docs/capabilities.md` updated |
+| Text spot-check | Pass | `groom.md` contains presence question, `reply-request.md`, `changed after design`, handed-over state and `transition(groom)`; `design.md` and `build.md` contain `Decision state` and checkpoint handling |
+
+## Not executed
+M-1 to M-27 are interactive mode walkthroughs and need a person to run a live `/groom`, `/design` and `/build` session. They are not run here and no AC is claimed verified by them. AC-1 to AC-39 are covered by the M cases as mapped above; AC-40 is covered by T-1, T-2, T-4 and T-5.
+
+## Sign-off
+- [x] All acceptance criteria mapped to a test case
+- [ ] Manual checklist (M-1 to M-27) executed
+- QA: pending
