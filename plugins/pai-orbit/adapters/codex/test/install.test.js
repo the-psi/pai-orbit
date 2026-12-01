@@ -178,3 +178,25 @@ test('setup-append ships the re-run guard (AC-9, text check only)', () => {
   const guard = fs.readFileSync(path.resolve(__dirname, '..', 'setup-append.md'), 'utf8');
   assert.match(guard, /never overwrite/i);
 });
+
+test('weak security settings are warned about, never changed; safe/missing/commented stay quiet (D9)', () => {
+  const toml = (p) => path.join(p, '.codex/config.toml');
+  const set = (p, fn) => edit(toml(p), fn);
+
+  const weak = configuredProject();
+  set(weak, (t) => t.replace('approval_policy = "on-request"', 'approval_policy = "never"  # temp').replace('sandbox_mode = "workspace-write"', 'sandbox_mode = "danger-full-access"'));
+  const out = install(weak, 'update');
+  assert.match(out, /Security warnings \(your values were kept, not changed\)/);
+  assert.match(out, /approval_policy = "never"/);
+  assert.match(out, /sandbox_mode = "danger-full-access"/);
+  assert.match(fs.readFileSync(toml(weak), 'utf8'), /approval_policy = "never"  # temp/, 'value untouched');
+  assert.match(install(weak, 'update'), /Security warnings/, 'repeat update warns while weak');
+
+  const safe = configuredProject();
+  set(safe, (t) => t.replace('approval_policy = "on-request"', 'approval_policy = "untrusted"').replace('sandbox_mode = "workspace-write"', 'sandbox_mode = "read-only"'));
+  assert.doesNotMatch(install(safe, 'update'), /Security warnings/);
+
+  const quiet = configuredProject();
+  set(quiet, (t) => t.replace(/^approval_policy = .*\n/m, '# approval_policy = "never"\n').replace(/^sandbox_mode = .*\n/m, '') + '\n[other]\nsandbox_mode = "danger-full-access"\n');
+  assert.doesNotMatch(install(quiet, 'update'), /Security warnings/, 'missing key, comment, and keys inside a [table] are quiet');
+});

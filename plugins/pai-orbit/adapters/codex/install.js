@@ -170,8 +170,24 @@ function lineDiffCounts(mine, theirs) {
   return { removed, added };
 }
 
+// D9: weak security values the user already has. Top-level keys only, comments ignored, no TOML parser.
+const WEAK_SETTINGS = {
+  approval_policy: ['never', 'Codex runs commands without asking. pai-orbit default: "on-request".'],
+  sandbox_mode: ['danger-full-access', 'no sandbox. pai-orbit default: "workspace-write"; use only inside an already-sandboxed CI environment.'],
+};
+
+function weakSecuritySettings(tomlText) {
+  const out = [];
+  for (const line of tomlText.split('\n')) {
+    if (/^\[/.test(line)) break; // top-level keys end at the first [table]
+    const m = line.match(/^(approval_policy|sandbox_mode)\s*=\s*"([^"]*)"\s*(#.*)?$/);
+    if (m && WEAK_SETTINGS[m[1]][0] === m[2]) out.push(`${m[1]} = "${m[2]}" — ${WEAK_SETTINGS[m[1]][1]}`);
+  }
+  return out;
+}
+
 function newSummary() {
-  return { preserved: [], added: [], migrated: [], conflicts: [], backups: [], warnings: [], hooksChanged: [], files: 0 };
+  return { preserved: [], security: [], added: [], migrated: [], conflicts: [], backups: [], warnings: [], hooksChanged: [], files: 0 };
 }
 
 // Install one dist file into the project according to its ownership class.
@@ -189,6 +205,7 @@ function installFile(src, dest, rel, s) {
       const m = mergeToml(user, tpl);
       merged = m;
       for (const k of m.newKeys) s.warnings.push(`${rel}: new key available: ${k}`);
+      for (const w of weakSecuritySettings(m.text)) s.security.push(`${rel}: ${w}`);
     } else {
       merged = appendMissingSections(user, tpl);
     }
@@ -316,6 +333,7 @@ function runInstall(target, { overwrite }) {
     printList('Conflicts (resolve manually)', s.conflicts);
     printList('Backups', s.backups);
     printList('Notes', s.warnings);
+    printList('Security warnings (your values were kept, not changed)', s.security);
     if (s.hooksChanged.length) {
       console.log('');
       console.log(`${s.hooksChanged.length} hook file(s) changed — run \`/hooks\` in Codex to re-trust them:`);

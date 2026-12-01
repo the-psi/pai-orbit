@@ -50,6 +50,8 @@ npx github:the-psi/pai-orbit update codex
 
 The installer ends with a summary: preserved, added, migrated, conflicts, backups. If any hook file changed, it lists them and tells you to run `/hooks` in Codex to re-trust them — Codex trust is tied to each script's hash. Nothing is printed about re-trust when no hook changed.
 
+Because your `config.toml` is kept as-is, a weak security value you set stays too. When `approval_policy = "never"` or `sandbox_mode = "danger-full-access"` is set at the top level, `update` prints a **Security warnings** block on every run. It never changes the value and still exits 0. Stricter values, missing keys and commented-out lines produce no warning.
+
 You do not need to re-run `$setup` after an update.
 
 ### Local development install
