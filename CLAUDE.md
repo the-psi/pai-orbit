@@ -125,9 +125,9 @@ Every mode declares what it reads and what it writes. This is the discipline tha
 /domain → produces docs/domain/*.md
 /ux     → consumes domain docs → produces docs/features/*/ux.md
 /process-map (skill) → consumes domain + architecture → produces docs/processes/ (JSON spec → swimlane SVG + narrative)
-/groom  → consumes ux + domain + architecture (+ product-capabilities + roadmap for new features) → produces requirements.md
-/design → consumes requirements + domain + architecture → produces design.md + ADRs
-/build  → consumes all docs + constraints.md + board → produces code + updated docs
+/groom  → consumes ux + domain + architecture (+ product-capabilities + roadmap for new features) → produces requirements.md (+ decision-record.md and reply-request.md on a first pass)
+/design → consumes requirements + decision record + domain + architecture → produces design.md + ADRs
+/build  → consumes all docs (incl. decision record) + constraints.md + board → produces code + updated docs
 /test   → consumes requirements → produces test-plan.md
 /catchup → consumes all docs + board + git history → produces nothing (briefing in conversation only)
 /playwright → consumes test-plan.md + requirements → produces e2e specs, Page Objects, fixtures (e2e dir only; no docs)

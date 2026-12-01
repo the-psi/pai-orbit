@@ -58,6 +58,7 @@ Behaviour is mode text, so QA is a manual walkthrough plus build checks. All exa
 | M-41 | Normal session (present, new file) that blocks on a functional gap → `requirements.md` has no status line; ready close → `**Status:**` is line 1; existing file with its status line elsewhere → edited in place, not moved | AC-3, AC-19 |
 | M-42 | Reply covering 2 of 5 IDs → accepted, other 3 listed back; decision-maker changes an already-final decision → handled as a Change (old replaced, new ID); resume follow-up comment keeps `[checkpoint]` / `[assumption]` tags on still-pending lines; `/design` with only the suffix present says once that `/groom` will clear it | AC-22, AC-23, AC-37 |
 | M-43 | Blocking item answered after a partial design: first pass closes not ready with one blocking item; `/design` warns and leaves the blocked part undesigned, writing the `Decision state` line; a resume then records the answer → blocking item marked replaced, answer under a new ID, groom proposes the REQ/ACs the answer allows and edits `requirements.md` only after approval, suffix added → `/build` stops and names `/design` | AC-29, AC-34 |
+| M-44 | Stale design with no baseline: `design.md` has no `Decision state` line and the status carries ` — changed after design` → `/build` stops and names `/design`; same file without the suffix → `/build` warns once (undated design) and continues; after `/design` re-runs (line written at its session close, not by an abandoned run) the next `/groom` clears the suffix; with the line present and the design current, the suffix alone does not stop `/build` | AC-26, AC-31, AC-34 |
 
 ## Results — 2026-12-01 (automated checks)
 | ID | Result | Evidence |
@@ -77,11 +78,17 @@ Re-run 2026-12-01 after the PR-review rework (design D8 ID-based change detectio
 
 Re-run 2026-12-01 at dbd1197 (factory test stage): T-1 to T-5 pass again — `build.sh` exit 0, `git status` clean after rebuild, `verify-dist` OK (34 prompts, 5 instructions), ready string in 6 groom copies, `decision-states.md` identical across core and the three file-copy dists, version 1.16.0, migration note present; text spot-check of `groom.md`, `design.md`, `build.md` passes. No failures.
 
+Re-run 2026-12-01 at fbc6725 (review round 1; automated checks only): T-1 to T-5 pass — `build.sh` exit 0, `git status` clean after rebuild, `verify-dist` OK (34 prompts, 5 instructions), secret-scan test exit 0, ready string in core `groom.md` and 6 dist groom copies, `decision-states.md` identical across core and the three file-copy dists and inlined in 3 codex and 3 copilot files, version 1.16.0, migration note present.
+
+Re-run 2026-12-01 at da6af7d (review round 2; automated checks only): T-1 to T-5 pass with the same results — `build.sh` exit 0, `git status` clean after rebuild, `verify-dist` OK (34 prompts, 5 instructions), secret-scan test exit 0.
+
+Re-run 2026-12-01 for the review round 3 commit (build stops on a stale design without a baseline, wording; automated checks only): T-1 to T-5 pass — `build.sh` exit 0, `verify-dist` OK (34 prompts, 5 instructions), secret-scan test exit 0, ready string in core `groom.md` and 6 dist groom copies, `decision-states.md` identical across core and the three file-copy dists, version 1.16.0; the rebuild changed only the groom, design, build and `decision-states.md` copies in `dist/`. The new "no `Decision state` line and the suffix → `/build` stops" sentence is present in all five bundles (claude-code 1 file, cursor-plugin 1, cursor 1, copilot 3, codex 3). M-44 added; manual cases not run.
+
 ## Not executed
-M-1 to M-43 are interactive mode walkthroughs and need a person to run a live `/groom`, `/design` and `/build` session. They are not run here and no AC is claimed verified by them. AC-1 to AC-39 are covered by the M cases as mapped above; AC-40 is covered by T-1, T-2, T-4 and T-5.
+M-1 to M-44 are interactive mode walkthroughs and need a person to run a live `/groom`, `/design` and `/build` session. They are not run here and no AC is claimed verified by them. AC-1 to AC-39 are covered by the M cases as mapped above; AC-40 is covered by T-1, T-2, T-4 and T-5.
 
 ## Sign-off
 - [x] All acceptance criteria mapped to a test case
-- [ ] Manual checklist (M-1 to M-43) executed
+- [ ] Manual checklist (M-1 to M-44) executed
 - QA: pending
 

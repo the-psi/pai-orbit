@@ -24,7 +24,7 @@ we decided **that in first-pass sessions only, a feature is marked ready when ev
 with these supporting choices (full text in [design.md](../features/groom-provisional-decisions/design.md)):
 - a new status string `Groomed — first pass, ready for /design (<N> to confirm, <M> assumptions)` and a not-ready string; `Groomed — ready for /design` keeps its exact text and means "nothing pending";
 - the rules live once in `core/reference/decision-states.md`, read by `/groom`, `/design` and `/build`;
-- `/design` and `/build` warn and take one acknowledgement; `/build` stops when the feature is not ready or a decision was replaced after the design;
+- `/design` and `/build` warn and take one acknowledgement; `/build` stops when the feature is not ready or a decision was replaced, withdrawn or added after the design;
 - board comments use `[checkpoint]` and `[assumption]` tags next to `[open question]`, and `/build`'s readiness gate lets the first two through;
 - version 1.16.0 with a migration note; nothing is back-filled,
 to achieve **a first pass that does not wait on a meeting while nobody can mistake a team assumption for an agreed requirement**,

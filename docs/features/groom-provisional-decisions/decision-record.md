@@ -9,7 +9,7 @@
 
 This record predates the final layout in `core/reference/decision-states.md`, so its sections and blocks differ from the layout built there.
 
-States: **Final** — the team's call, or already confirmed. **To confirm** — taken by the team, needs the decision-maker's sign-off. **Open** — not taken; has an owner and a working assumption. **Handed over** — belongs to another feature. **Replaced** — kept for history; points to its replacement.
+States: **Final** — the team's call, or already confirmed. **To confirm** — taken by the team, needs the decision-maker's sign-off. **Open** — not taken; has an owner and a working assumption. **Handed over** — belongs to another feature. **Replaced** — kept for history; points to its replacement. **Withdrawn** — kept for history; no replacement, has a reason.
 
 In the option lists, ✓ marks the option chosen and "(first proposed)" marks the option on the table before the sub-agents reviewed it.
 
