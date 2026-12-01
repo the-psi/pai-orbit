@@ -131,5 +131,5 @@ Four lists printed at the end: **preserved**, **added**, **migrated**, **conflic
 
 ## Open questions
 - [x] How to verify AC-9 (`$setup` re-run): text check in tests + manual `$setup` re-run on a configured project (SPARDHA copy, 2026-11-28): retained team/lint/hook settings, asked only for the unfilled board and branch fields.
-- [ ] Does cursor-plugin have a separate place where users edit `repo=` in `scripts/` copies? Not affected by this design but unverified: owner: `/build` (quick check); blocks: nothing.
-- [ ] #58 (self-update) overlap: confirm it stays separate; checkpoint awaiting confirmation: owner: Upneet Singh.
+- [x] Does cursor-plugin have a separate place where users edit `repo=`? Yes: `dist/cursor-plugin/pai-orbit/scripts/lint-python.sh` and `lint-ts.sh` carry the same CONFIGURE block. Cursor has its own install path, so this Codex installer does not affect it (checked 2026-12-01). Whether Cursor updates preserve `repo=` is a separate question, outside #76.
+- [x] #58 (self-update) overlap: confirmed separate (2026-12-01). #58 is a Claude Code `/pai-orbit:update` command; this change is the Codex `install.js` only.
