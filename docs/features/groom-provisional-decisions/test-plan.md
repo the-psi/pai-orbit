@@ -1,0 +1,44 @@
+**Status:** Draft — manual walkthrough
+**Requirements:** [requirements.md](requirements.md) · **Design:** [design.md](design.md)
+
+Behaviour is mode text, so QA is a manual walkthrough plus build checks. All examples are invented.
+
+## Automated / build checks
+| ID | Check | Covers |
+|----|-------|--------|
+| T-1 | `bash plugins/pai-orbit/build.sh` succeeds for all five adapters | AC-40 |
+| T-2 | `bash plugins/pai-orbit/scripts/verify-dist.sh` passes | AC-40 |
+| T-3 | `grep -r "Groomed — ready for /design" plugins/pai-orbit/core/modes/groom.md` and each `dist/` groom copy: string present and byte-identical | AC-18, AC-31 |
+| T-4 | `decision-states.md` present in claude-code, cursor-plugin, cursor dist; inlined in codex and copilot groom/design/build | AC-40 |
+| T-5 | `plugin.json`, `package.json`, `CLAUDE.md`, README header read 1.16.0; README has the migration note | AC-40 |
+
+## Manual walkthrough (invent a feature "export-report")
+| ID | Steps → expected | Covers |
+|----|------------------|--------|
+| M-1 | `/groom` with no statement → presence question after ticket gates, before Phase 1; empty reply re-asks | AC-1 |
+| M-2 | Invocation says "decision-maker absent" → only asks who | AC-2 |
+| M-3 | Answer "present", no record → session as 1.15.0, no `decision-record.md` | AC-3 |
+| M-4 | Absent: finish all phases; record names decision-maker and team decider; scenarios confirmed one at a time | AC-4, AC-5, AC-6 |
+| M-5 | Decision settled by a domain doc → final with citation; user-visible threshold with no source → checkpoint; ask to lower a caught checkpoint → declined | AC-7, AC-8 |
+| M-6 | Open item without owner refused; with owner + unsafe assumption → blocking, not-ready status, no `/design` suggestion | AC-9, AC-10 |
+| M-7 | Third-party item listed apart, "for information" in `reply-request.md`; hand-over is a checkpoint, receiving feature files unchanged | AC-11, AC-12 |
+| M-8 | Chosen option differs from first proposal → both shown | AC-13 |
+| M-9 | Marks only on REQ/ACs resting on pending/assumed decisions | AC-14 |
+| M-10 | Close: one commit with `requirements.md`, `decision-record.md`, `reply-request.md`; status line first with counts (3 to confirm, 1 assumption) | AC-15–AC-17, AC-19 |
+| M-11 | All decisions final → exact `Groomed — ready for /design`, record still written | AC-18 |
+| M-12 | Mark naming an unknown DEC → close fails and returns to phase | AC-20 |
+| M-13 | Resume, 5 pending, no reply → "5 pending", nothing written | AC-21 |
+| M-14 | Agree to 2 of 5 → 3 pending; "agree to all" → all confirmed; relayed reply records relayer, date, channel | AC-22, AC-28 |
+| M-15 | Change → old replaced, new ID, retain/revise/remove/add proposal, file unchanged until approved | AC-23 |
+| M-16 | Change without a choice → open item owned by decision-maker | AC-24 |
+| M-17 | Change removing a scope item → back to Phase 1b | AC-25 |
+| M-18 | Change with `design.md` present → names it stale, unmodified, status "changed after design" | AC-26 |
+| M-19 | Unknown ID / "agree only if…" → nothing recorded, team asked | AC-27 |
+| M-20 | Open item answered differently from assumption → affected REQ/ACs listed first | AC-29 |
+| M-21 | Two resumes adding/replacing → no ID renumbered or reused | AC-30 |
+| M-22 | Resume clears everything → exact ready string | AC-31 |
+| M-23 | `/design` on first-pass feature → pending list, one acknowledgement, IDs named, `Decision state` line written; not-ready → warn, point to `/groom` | AC-32, AC-34 |
+| M-24 | `/build` → one acknowledgement; `[checkpoint]` comment doesn't stop, untagged question does; not-ready or replaced-after-design → stops naming mode | AC-33, AC-34 |
+| M-25 | Feature with no record in all three modes → no warning, nothing written | AC-35 |
+| M-26 | No ticket → files written, no board call; with ticket → three tags, `transition(groom)` only on ready status | AC-36–AC-38 |
+| M-27 | Related open-story change on a feature with a record → logged as a decision | AC-39 |

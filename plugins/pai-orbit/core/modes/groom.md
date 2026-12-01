@@ -17,6 +17,11 @@ Before Phase 1 begins, resolve which board ticket this session is for:
 4. Once a ticket number is provided, resolve it via `/board`. Hold it as the session's parent board issue — this is the issue used in Session close steps 4 and 6 below. If resolution fails (issue not found, no board access), surface the error and ask the user to correct the number or confirm the opt-out.
 5. **Related open-story gate:** For a resolved ticket, run the board skill's Related open-story check before Phase 1. Skip only when the user explicitly opts out of ticketed grooming.
 
+6. **Decision-maker presence.** After the ticket and related-story gates and before Phase 1, ask once: "Is the person who can confirm decisions for this feature in this session, and who are they?" Skip the question only when the invocation already states it (if it states "absent", ask only who they are). Never infer presence or absence from silence; ask again until answered.
+   - **Present**, and the feature has no `decision-record.md`: run the session exactly as before — no decision record is written.
+   - **Absent:** record the decision-maker (name or role) and who decides for the team in this session, and announce "First-pass session". Follow `## First-pass session` and `reference/decision-states.md`.
+   - **Feature already has a `decision-record.md` with pending items:** follow `## Resume`.
+
 ## Session flow
 
 Grooming runs in three phases, with a scope gate (Phase 1b) closing Phase 1. **Do not skip ahead.** Do not draft functional requirements, acceptance criteria, or open questions until Phases 1 and 2 are complete.
@@ -136,6 +141,27 @@ Only after purpose is agreed, scope is confirmed, and all scenarios are confirme
 4. If a previously unconsidered scenario surfaces during analysis, **stop and return to Phase 2** to confirm it before writing any requirements for it. Do not silently expand scope.
 5. Apply the Behaviour rules below throughout this phase.
 
+## First-pass session
+
+Read `reference/decision-states.md` for the states, the checkpoint test, marks, tags and status strings. The purpose, scope list and each scenario are still confirmed explicitly in the session, scenarios one at a time — only the decision-maker's sign-off is deferred. Hold decisions in conversation context; write nothing before session close.
+
+- **Phases 1, 1b, 2, 3:** log each decision the session explicitly takes (purpose, each debated scope inclusion or exclusion, each scenario exclusion, each consumer exclusion or override, each Phase 1 assumption, each Phase 3 choice among options) with an ID, the options considered, the choice, the reason, who took it, the date and the REQ/AC IDs it drives. Classify each as final, to confirm, open or handed over using the checkpoint test. Do not log how-questions.
+- **Open item:** requires a named owner and side (decision-maker, team, third party; a third party also needs the team member who chases it), plus a working assumption the team states or accepts as safe. No safe assumption → blocking: write no REQ or AC as fact on it.
+- **Hand-over:** record the question, the receiving feature, why, and what this feature assumes meanwhile. Never edit the receiving feature's documents.
+- **Overrides:** when the chosen option differs from the one first proposed, show both with the reason.
+- **Marks:** mark every REQ/AC resting on a pending checkpoint or assumption.
+
+## Resume
+
+When `/groom` runs on a feature whose `decision-record.md` has pending items (find it by path under the feature folder; without a ticket the user names the feature; two matching folders → ask, never guess):
+
+1. Report the counts, list what is pending, and offer to record replies. With no reply to record, change nothing.
+2. Ask whether the decision-maker is in the session or the reply is relayed; a relayed reply counts, recorded with who relayed, the date and the channel (not the raw message). If the team says a change is its own, record a new team decision as a checkpoint and confirm nothing.
+3. Apply the replies per `reference/decision-states.md` (Agree, Change, unusable Change, unknown/conditional replies → ask). For each REQ/AC linked to a replaced decision or to an answered open item that differs from its assumption, propose retain / revise / remove / add with wording; change `requirements.md` only after the team approves. A Change that alters the scope list or scenario list returns to Phase 1b or Phase 2 first.
+4. New decisions, team revisions (replace rule) and withdrawals follow the same rules; IDs are never reused or renumbered; nothing is deleted. A requirement change arriving through the Related open-story route on a feature with a record is logged as a decision.
+5. If `design.md` exists or build has started, name `design.md` / `test-plan.md` as possibly stale, do not edit them, and add ` — changed after design` to the status.
+6. State every change of state in the session. Recompute the status from what is still pending, then run Session close. After a resume, post a follow-up board comment (confirmed, replaced, still pending); never edit earlier comments.
+
 ## Behaviour
 
 - Resolve the docs root per `reference/docs-path-resolution.md` (config: `.claude/pai-orbit-config.md → ## System Docs`).
@@ -161,6 +187,7 @@ Before marking a feature as groomed and ready for `/design`, run a readiness gat
    - `## Scope` must list the concrete changes confirmed in Phase 1b — non-empty, discrete items rather than a prose statement, no placeholders or TBD, and consistent with the last confirmed list in conversation. Where Phase 1 identified an overlapping existing capability, the exclusions must still name it. If inconsistent or incomplete: "❌ Returning to Phase 1b. File lists: '[file items]'. Confirmed list was: '[conversation items]'. Please re-confirm the scope."
    - Every entry in `## Scenarios in scope` must match what was explicitly confirmed in Phase 2. No scenario may sit unclassified or pending. If inconsistent: "❌ Returning to Phase 2. These scenarios need explicit confirmation: [list]. Please confirm each as In/Out/Revise."
    - `## Consumer check` must exist, with one block per signal named in Phase 2 step 1. A not-triggered block (**New**, or **Unclear** with a developer override) needs `Signal`, `Classification` (with its grounds), and `Override`; every triggered block also needs `Search terms`, `Repos searched`, `Concept map`, `Consumers found` (each with its In scope / Excluded decision), `Test-only hits`, and `Map discrepancies` — "none" is a valid value, a missing label is not. Every excluded consumer must appear under `## Out of scope` with a reason. If missing or incomplete: "❌ Returning to Phase 2. Consumer-check outcome not recorded."
+   - **Decision record (first-pass sessions and resumes):** every logged decision is complete (ID, options or single-option reason, choice, reason, who, date, linked REQ/ACs or a reason for none); every mark in `requirements.md` names a decision that exists in the record. If not: "❌ Returning to Phase <n>. Decision record incomplete or inconsistent: [list]."
    - If any of these fails, return to the relevant phase — do NOT mark the feature as groomed or suggest switching to `/design`.
 
 1. **Audit open questions.** For each item in the `## Open questions` list, classify it:
@@ -171,10 +198,11 @@ Before marking a feature as groomed and ready for `/design`, run a readiness gat
    - List them explicitly and state which owner must answer each.
    - Do NOT mark the feature as groomed or suggest switching to `/design`.
    - Suggest the user resolve them (async with the owner) and return to `/groom` to close them out.
+   - **First-pass sessions:** an open functional item with an owner and a safe working assumption, or a pending checkpoint, does not block; an open item with no safe assumption is blocking. Write status `Groomed — first pass, not ready (<K> blocking)`, list each blocker with its owner, and do not suggest `/design`.
 
-3. **Mark ready only when phases 1, 1b and 2 pass and functional questions are closed.** Once the pre-flight audit passes and all functional gaps are resolved (answers recorded in requirements, acceptance criteria updated to match), update the status line to `Groomed — ready for /design`.
+3. **Mark ready only when phases 1, 1b and 2 pass and functional questions are closed.** Once the pre-flight audit passes and all functional gaps are resolved (answers recorded in requirements, acceptance criteria updated to match), update the status line to `Groomed — ready for /design`. In a first-pass session or resume, use that exact string only when no checkpoint and no functional open item is pending; otherwise write `Groomed — first pass, ready for /design (<N> to confirm, <M> assumptions)` (strings and counting rules in `reference/decision-states.md`). A first-pass session that ends with nothing pending still writes the decision record.
 
-4. **Post open questions to the board issue.** If a parent board issue was resolved at the entry gate and there are any remaining open questions (including design questions deferred to `/design`), post a comment on it listing them, each tagged `[open question]`. This makes them trackable without leaving the issue thread. If the session opted out of a ticket number, skip this step — note the open questions in the requirements file only. Example comment format:
+4. **Post open questions to the board issue.** If a parent board issue was resolved at the entry gate and there are any remaining open questions (including design questions deferred to `/design`), post a comment on it listing them, each tagged `[open question]`. In a first-pass session or resume, also list pending checkpoints as `[checkpoint]` and assumption items as `[assumption]`, each with its DEC ID and owner. This makes them trackable without leaving the issue thread. If the session opted out of a ticket number, skip this step — note the open questions in the requirements file only. Example comment format:
 
    ```
    ## Open questions from grooming
@@ -185,7 +213,7 @@ Before marking a feature as groomed and ready for `/design`, run a readiness gat
 
    Use `/board` to post this comment. Note: this requires board write permission. If it fails, surface the error and the permission required (e.g. `gh auth refresh -s project` for GitHub Projects, a Linear API token, etc.) — do not silently skip.
 
-5. **Commit the requirements file.** Use `/git` to stage and commit `<docs root>/features/<feature>/requirements.md`:
+5. **Commit the requirements file.** For a first-pass session or resume, first write `decision-record.md` and the plain-text reply request `reply-request.md` (pending checkpoints with Agree / Change, third-party items "for information" only; delete it when nothing is pending; show it in the session too — groom never sends it). Use `/git` to stage and commit `<docs root>/features/<feature>/requirements.md` (plus `decision-record.md` and `reply-request.md` in the same commit when they exist):
 
    ```
    docs: groom <feature-name> — requirements
@@ -193,7 +221,7 @@ Before marking a feature as groomed and ready for `/design`, run a readiness gat
 
    This is a local commit only. Do not push yet.
 
-6. **Move the board issue.** Run `/board` `transition(groom)` — no "Offer to move?" prompt. It moves the entry-gate ticket to the column mapped in `.claude/pai-orbit-config.md → ## Mode transitions`, or says in one line why it did not (no map, `no move`, already at or past the target, failure + fix). It never blocks the commit above. If the session opted out of a ticket number, it skips quietly.
+6. **Move the board issue.** Run `/board` `transition(groom)` — no "Offer to move?" prompt. It moves the entry-gate ticket to the column mapped in `.claude/pai-orbit-config.md → ## Mode transitions`, or says in one line why it did not (no map, `no move`, already at or past the target, failure + fix). It never blocks the commit above. If the session opted out of a ticket number, it skips quietly. Call it only when the status is one of the two ready strings; on a not-ready close do not move the ticket and say why in one line.
 
 7. **Offer to push.** After the commit, ask: "Push this branch to remote?" Wait for explicit confirmation. Note: this requires push permission for the branch.
 
@@ -201,9 +229,12 @@ Before marking a feature as groomed and ready for `/design`, run a readiness gat
 
 ## Output format
 
-`<docs root>/features/<feature>/requirements.md`:
+`<docs root>/features/<feature>/requirements.md`. Newly written files start with the status line (existing files keep theirs where it is):
 
 ```
+**Status:** Groomed — ready for /design
+<!-- or a first-pass status string from reference/decision-states.md -->
+
 ## Epic
 <!-- Parent epic if applicable: <docs root>/epics/<name>/ — leave blank if standalone -->
 
@@ -246,7 +277,7 @@ What this does NOT include:
 
 ## Functional requirements
 [Phase 3 Results] What the system must do (mapped to scenarios):
-1. REQ-1 (Scenario 1): [Requirement text]
+1. REQ-1 (Scenario 1): [Requirement text] <!-- first pass: end with [DEC-n pending] / [DEC-n assumed] when it rests on one -->
 2. REQ-2 (Scenario 1): [Requirement text] 
 3. REQ-3 (Scenario 2): [Requirement text]
 

@@ -31,6 +31,8 @@ Switch out when:
    - **Purely additive change (new endpoint, new field, no existing consumers affected):** state "No shared interface changes detected — skipping analysis" and proceed.
    - **Developer explicitly states analysis is done or change is self-contained:** acknowledge ("Noted — proceeding without analysis") and proceed.
 
+**At session start — decision-state check (after the impact gate, before design discussion):** if `<docs root>/features/<feature>/decision-record.md` exists, follow `reference/decision-states.md`: list pending checkpoints, assumption items and any decision replaced since the last design, and ask for one acknowledgement. On a not-ready feature, warn, point to `/groom`, and do not design the part resting on the blocking item. Name the pending ID next to any design decision that rests on it (and again if the decision is irreversible). Write `**Decision state:** <date> · pending: DEC-… · assumed: DEC-…` in `design.md`. Never edit the record or `requirements.md`. With no record, or nothing pending, show nothing.
+
 - Resolve the docs root per `reference/docs-path-resolution.md` (config: `.cursor/pai-orbit-config.md → ## System Docs`).
 - Read `AGENTS.md` for project architecture context before designing
 - If `docs/architecture/system.md` exists, read it — design proposals must fit within declared service boundaries or explicitly propose boundary changes with an ADR
