@@ -1,10 +1,10 @@
 **Status:** Groomed, first pass — ready for /design (12 to confirm, 0 open)
-**Issue:** none — groomed without a ticket at the feature owner's request (see Context)
+**Issue:** [#101](https://github.com/the-psi/pai-orbit/issues/101)
 **Groomed:** 2026-11-30
 **Decision record:** [decision-record.md](decision-record.md)
 
 ## Epic
-<!-- None — standalone enhancement to /groom -->
+<!-- None — standalone enhancement to /groom, tracked as issue #101 -->
 
 ## Purpose
 When the person who can confirm decisions is not in the grooming session, `/groom` lets the team finish a first pass anyway. The team takes every decision it can, each one is recorded with the options considered, the ones that need the decision-maker's sign-off are marked as checkpoints, and the ones the team cannot take are left open with an owner and a working assumption. `/groom` can later be resumed on the same feature to record the replies and close the open items. This serves delivery teams working for a client, so grooming does not stall waiting for a meeting and nobody mistakes a team assumption for an agreed requirement.
@@ -238,7 +238,7 @@ Release
 - **Low noise:** one extra question on the present path; one acknowledgement per session, not one per item, in `/design` and `/build`.
 
 ## Context
-- **No ticket.** The feature owner asked for no ticket and for everything to stay local. The board was not consulted beyond a read of open issue titles; no board step was run at close.
+- **Ticket created after grooming.** The session was groomed without a ticket; issue #101 was created the next day (2026-12-01) at the feature owner's request. The Related open-story check was not run, and the board was not consulted beyond a read of open issue titles. No board comment or ticket move was made at close.
 - **Classified as an enhancement** by the feature owner, so the capabilities registry and roadmap were not read. `docs/domain/` is empty; the "why" comes from the feature owner in the session.
 - **This document is itself a first pass.** The feature owner confirmed the purpose in the session, then delegated the remaining decisions. They were taken by the session with three sub-agents (scope and scenarios, behaviour rules, consumer check) and reconciled; see the [decision record](decision-record.md). The owner has not yet confirmed the 12 checkpoints.
 - **Origin.** The pattern comes from a grooming session run by hand without the decision-maker in the room. No content from that session appears here.
