@@ -241,7 +241,7 @@ Read it by path. List: pending checkpoints (IDs + one-line summary), assumption 
 Ask for **one** acknowledgement per session, not one per item. If the record and `requirements.md` disagree (a mark names an unknown DEC), report "record inconsistent" and treat the feature as not ready. Say nothing only when there is no record, or when nothing is pending **and** no decision changed since the design **and** the status has no `changed after design` suffix.
 
 - Not ready (status `first pass, not ready`, or a blocking item): `/design` warns, points to `/groom`, and does not design the blocked part; `/build` stops and names `/groom`.
-- Changed after the design: `/build` stops and names `/design`. With a record but no `Decision state` line the ID check cannot run: if the status carries the `changed after design` suffix, `/build` stops and names `/design`; without the suffix, treat the design as undated and warn once instead of stopping. When the line exists, the suffix alone does not stop `/build`; when the design is current, say once that `/groom` will clear it.
+- Changed after the design: `/build` stops and names `/design`. With a record but no `Decision state` line the ID check cannot run: if the status carries the `changed after design` suffix, `/build` stops and names `/design`; without the suffix, treat the design as undated and warn once instead of stopping (this warning is shown even when nothing is pending). When the line exists, the suffix alone does not stop `/build`; when the design is current, say once that `/groom` will clear it.
 
 ## Replies (groom resume only)
 
