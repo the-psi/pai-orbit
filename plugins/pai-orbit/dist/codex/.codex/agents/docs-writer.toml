@@ -37,7 +37,7 @@ Documentation agent for this project.
 ```
 <docs root>/
 ├── domain/           Domain knowledge, expert science, rule/logic documentation
-├── features/         One folder per feature — requirements.md, design.md
+├── features/         One folder per feature — requirements.md, design.md, plus decision-record.md and reply-request.md when groom ran a first pass
 ├── decisions/        ADRs — <slug>.md, date in frontmatter
 ├── ops/              Human-owned operational files — do not modify without being asked
 ├── backlog/          Feature parking lot — feature-ideas.md

@@ -169,7 +169,7 @@ emit_board_lookup_preamble() {
 >    creating new ones.
 > 5. Once the slug + title are confirmed, proceed with the mode's normal
 >    workflow using that slug:
->    - **/groom** — create or refine `docs/features/<slug>/requirements.md`.
+>    - **/groom** — create or refine `docs/features/<slug>/requirements.md`; also read `decision-record.md` in the same folder when it exists.
 >    - **/design** — create or refine `docs/features/<slug>/design.md`; also
 >      read existing `requirements.md` in the same folder for context.
 >    - **/build** — derive the branch name from the slug per the configured
@@ -476,7 +476,7 @@ mode_description() {
     data)     echo "Data exploration and analysis session. Writes docs/reports/<topic>-<date>.md." ;;
     design)   echo "Technical design and trade-offs. Writes docs/features/*/design.md + ADRs. No implementation." ;;
     domain)   echo "Capture expert domain knowledge. Writes docs/domain/*.md." ;;
-    groom)    echo "Groom feature requirements — purpose, scenarios, then acceptance criteria. Writes docs/features/*/requirements.md." ;;
+    groom)    echo "Groom feature requirements — purpose, scenarios, then acceptance criteria. Can finish a first pass without the decision-maker (decision record, reply request). Writes docs/features/*/requirements.md." ;;
     incident) echo "Production-incident fast path: triage → build → review → release → post-mortem. Trades thoroughness for speed." ;;
     playwright) echo "Playwright automation from a test plan. Writes only inside the e2e directory; reports product bugs, never fixes them." ;;
     plan)     echo "Roadmap, prioritisation, and sprint scoping. Writes docs/plans/*.md." ;;

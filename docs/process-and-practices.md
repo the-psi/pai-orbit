@@ -52,7 +52,7 @@ Every mode either produces or consumes:
 | `/domain` | `docs/domain/` | — |
 | `/ux` | `docs/features/*/ux.md` | `docs/domain/`, user research |
 | `/process-map` (skill) | `docs/processes/*.md` | `docs/domain/`, `docs/architecture/system.md`, `docs/epics/` |
-| `/groom` | `docs/features/*/requirements.md` | `docs/domain/`, `docs/features/*/ux.md`, `docs/processes/`, `docs/architecture/system.md` |
+| `/groom` | `docs/features/*/requirements.md` (+ `decision-record.md` and `reply-request.md` on a first pass) | `docs/domain/`, `docs/features/*/ux.md`, `docs/processes/`, `docs/architecture/system.md` |
 | `/arch` | `docs/architecture/system.md`, `docs/architecture/constraints.md`, `docs/architecture/stack.md`, `docs/architecture/drivers.md`, `docs/decisions/YYYY-MM-DD-*.md`, `docs/wip/arch-validate-*.md` | CLAUDE.md, existing `docs/architecture/`, `docs/decisions/`, `docs/domain/`, `docs/processes/`, `docs/features/*/ux.md`, git log |
 | `/design` | `docs/features/*/design.md`, `docs/decisions/YYYY-MM-DD-*.md` | `docs/features/*/requirements.md`, `docs/domain/`, `docs/processes/`, `docs/architecture/` |
 | `/build` | Code, `docs/domain/product-capabilities.md` | All docs, task board, `docs/architecture/constraints.md` |
@@ -87,7 +87,7 @@ The discipline: **switch modes when the headspace or output destination changes.
 
 **Phase 1 — Define**
 
-1. `/groom` — establishes purpose and scenarios before drafting requirements and acceptance criteria; output to `docs/features/<feature>/requirements.md`
+1. `/groom` — establishes purpose and scenarios before drafting requirements and acceptance criteria; output to `docs/features/<feature>/requirements.md`. Without the decision-maker in the session, it finishes a first pass: decisions are logged with options and marked to confirm, and `/groom` is re-run later to record the replies
 2. `/test` (write) — draft test cases from the requirements before any code is written; output to `docs/features/<feature>/test-plan.md`
 3. `/design` — design the technical solution; output to `docs/features/<feature>/design.md` and/or `docs/decisions/`
 
@@ -182,7 +182,7 @@ docs/
 ├── architecture/  Declared system architecture — system.md (structure), constraints.md (rules), stack.md (tech)
 ├── domain/        Expert knowledge — the science or logic behind the product
 ├── processes/     To-be swimlane maps — JSON specs, generated SVGs, narratives, INDEX.md (/process-map)
-├── features/      One folder per feature: ux.md, requirements.md, design.md, test-plan.md
+├── features/      One folder per feature: ux.md, requirements.md, design.md, test-plan.md (plus decision-record.md and reply-request.md after a first-pass groom)
 ├── decisions/     Architecture Decision Records (ADRs) — named YYYY-MM-DD-<slug>.md
 ├── plans/         Planning and prioritisation notes
 ├── reports/       Data analysis findings
