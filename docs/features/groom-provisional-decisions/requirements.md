@@ -1,6 +1,6 @@
-**Status:** Groomed, first pass — ready for /design (12 to confirm, 0 open)
+**Status:** Groomed — ready for /design
 **Issue:** [#101](https://github.com/the-psi/pai-orbit/issues/101)
-**Groomed:** 2026-11-30
+**Groomed:** 2026-11-30 (first pass) · confirmed 2026-12-01
 **Decision record:** [decision-record.md](decision-record.md)
 
 ## Epic
@@ -10,7 +10,7 @@
 When the person who can confirm decisions is not in the grooming session, `/groom` lets the team finish a first pass anyway. The team takes every decision it can, each one is recorded with the options considered, the ones that need the decision-maker's sign-off are marked as checkpoints, and the ones the team cannot take are left open with an owner and a working assumption. `/groom` can later be resumed on the same feature to record the replies and close the open items. This serves delivery teams working for a client, so grooming does not stall waiting for a meeting and nobody mistakes a team assumption for an agreed requirement.
 
 ## Scope
-What this delivers, as concrete changes ⟨the list rests on DEC-2, to confirm⟩:
+What this delivers, as concrete changes:
 - `plugins/pai-orbit/core/modes/groom.md` Entry gate — one new question, asked every session: is the person who can confirm decisions in this session, and who are they. "Present" leaves the rest of the session as it is today.
 - `plugins/pai-orbit/core/modes/groom.md` Phases 1, 1b, 2, 3 — in a first-pass session, each decision the session takes is logged with an ID, the options considered, the option chosen, and one of four states: final, to confirm (checkpoint), open (owner + working assumption), or handed to another feature.
 - `plugins/pai-orbit/core/modes/groom.md` — a checkpoint rule that says which decisions must go to the decision-maker, and a rule for what counts as a decision worth logging.
@@ -170,10 +170,10 @@ Other modes and edge cases:
 30. As a team member, I want a requirement change that arrives by another route to be added to the decision record, so that the record is never partial.
 
 ## Functional requirements
-Marks like ⟨DEC-n⟩ name the unconfirmed decision a requirement rests on. Unmarked requirements rest only on final decisions.
+Every decision behind these requirements is confirmed; see the [decision record](decision-record.md).
 
 Entry
-1. REQ-1 (Scenario 1): After the ticket and related-story gates and before Phase 1, groom asks whether the person who can confirm decisions for this feature is in the session, unless the invocation already states it. ⟨DEC-3⟩
+1. REQ-1 (Scenario 1): After the ticket and related-story gates and before Phase 1, groom asks whether the person who can confirm decisions for this feature is in the session, unless the invocation already states it.
 2. REQ-2 (Scenario 1): Groom never infers presence or absence from silence; it asks again until answered.
 3. REQ-3 (Scenario 2): On "present", for a feature with no decision record, groom behaves exactly as in 1.15.0 and writes no decision record.
 4. REQ-4 (Scenario 3): On "absent", groom records who the decision-maker is (name or role) and who decides for the team in this session, and announces a first-pass session.
@@ -181,19 +181,19 @@ Entry
 Logging and states
 5. REQ-5 (Scenario 3): In a first-pass session the purpose, the scope list and each scenario are still confirmed explicitly by the team member in the session, scenarios one at a time.
 6. REQ-6 (Scenario 3): Groom logs each decision the session explicitly took — the purpose, each debated scope inclusion or exclusion, each scenario exclusion, each consumer exclusion or override, each Phase 1 assumption, and each Phase 3 choice among options — with a stable ID, the options considered (at least two, or the reason only one was viable), the choice, the reason, who took it, the date, and the REQ/AC IDs it drives. It never logs a decision the session did not take, and never logs a how-question.
-7. REQ-7 (Scenarios 3, 4): Each decision is classified by a two-question test. If a written source the team can cite already settles it, it is final and the source is cited. Otherwise it is a checkpoint when it (a) changes what an end user sees, can do or is told, (b) affects money, commercial, legal, compliance or privacy terms, (c) sets what is in or out of the feature or who owns something — the purpose, the scope list, every exclusion, every hand-over, (d) contradicts or extends a written source or an earlier statement by the decision-maker, or (e) would be costly or impossible to undo once built. Anything else is final. When in doubt, checkpoint. ⟨DEC-4⟩
+7. REQ-7 (Scenarios 3, 4): Each decision is classified by a two-question test. If a written source the team can cite already settles it, it is final and the source is cited. Otherwise it is a checkpoint when it (a) changes what an end user sees, can do or is told, (b) affects money, commercial, legal, compliance or privacy terms, (c) sets what is in or out of the feature or who owns something — the purpose, the scope list, every exclusion, every hand-over, (d) contradicts or extends a written source or an earlier statement by the decision-maker, or (e) would be costly or impossible to undo once built. Anything else is final. When in doubt, checkpoint.
 8. REQ-8 (Scenario 4): The team may raise any decision to a checkpoint, and may not lower one the rule caught.
-9. REQ-9 (Scenario 5): An open item records the question, a named owner and which side they are on (decision-maker, team, third party), the team's working assumption, the REQ/AC IDs resting on it, and the date raised. ⟨DEC-10⟩
+9. REQ-9 (Scenario 5): An open item records the question, a named owner and which side they are on (decision-maker, team, third party), the team's working assumption, the REQ/AC IDs resting on it, and the date raised.
 10. REQ-10 (Scenarios 5, 6): Groom asks the team whether each assumption is safe — that is, if it is wrong the rework is limited to the listed REQ/ACs and nothing irreversible has happened. An item with no safe assumption is blocking, and no REQ or AC is written as fact on it.
 11. REQ-11 (Scenario 7): A third-party open item names the third party and the team member who chases it, and is listed apart from the decision-maker's items.
-12. REQ-12 (Scenario 8): A hand-over records the question, the receiving feature, why it belongs there, and what this feature assumes meanwhile. It is always a checkpoint and does not count as open here. Groom does not edit the receiving feature's documents. ⟨DEC-9⟩
+12. REQ-12 (Scenario 8): A hand-over records the question, the receiving feature, why it belongs there, and what this feature assumes meanwhile. It is always a checkpoint and does not count as open here. Groom does not edit the receiving feature's documents.
 13. REQ-13 (Scenario 9): When the chosen option differs from the one first proposed, the record shows both, with the reason.
 14. REQ-14 (Scenarios 4–8): Every REQ and AC that rests on a pending checkpoint or a working assumption carries a visible mark in `requirements.md` naming the decision ID.
 
 Close
 15. REQ-15 (Scenario 10): At close groom writes the decision record and the reply request, and commits them in the same commit as `requirements.md`. Nothing is written before close.
 16. REQ-16 (Scenario 10): The reply request lists every pending checkpoint by ID with a plain-language summary and an Agree / Change choice, shows third-party items for information only, can be read without the repo, and is never sent by groom.
-17. REQ-17 (Scenario 10): A first-pass feature with all phases confirmed and no blocking item is marked with a first-pass ready status that shows the count of pending checkpoints and of assumption items. ⟨DEC-5⟩
+17. REQ-17 (Scenario 10): A first-pass feature with all phases confirmed and no blocking item is marked with a first-pass ready status that shows the count of pending checkpoints and of assumption items.
 18. REQ-18 (Scenario 11): A feature with a blocking open item is given a stated not-ready status; groom lists each blocker with its owner and does not suggest `/design`.
 19. REQ-19 (Scenario 12): The existing status `Groomed — ready for /design` keeps its exact text and is used only when no checkpoint and no functional open item is pending. A first-pass session that ends with nothing pending still writes the decision record.
 20. REQ-20 (Scenarios 10–12): Groom's output format defines where the status line sits in `requirements.md`. Existing files are not rewritten to match.
@@ -201,7 +201,7 @@ Close
 
 Resume
 22. REQ-22 (Scenario 14): When `/groom` is run on a feature whose decision record has pending items, groom reports the counts, lists what is pending, and offers to record replies. With no reply to record it changes nothing.
-23. REQ-23 (Scenario 21): Before recording any reply, groom asks whether the decision-maker is in the session or the reply is being relayed. A relayed reply counts as confirmation and is recorded with who relayed it, the date and the channel. Groom does not ask for or store the raw message. ⟨DEC-8⟩
+23. REQ-23 (Scenario 21): Before recording any reply, groom asks whether the decision-maker is in the session or the reply is being relayed. A relayed reply counts as confirmation and is recorded with who relayed it, the date and the channel. Groom does not ask for or store the raw message.
 24. REQ-24 (Scenario 15): Agree marks the decision confirmed, with who and when. An explicit "agree to all" is accepted. A reply covering only some IDs is accepted; the rest stay pending and are listed. Silence is never agreement.
 25. REQ-25 (Scenario 16): Change keeps the old decision, marked replaced, and creates a new decision under a new ID. The new decision is final when the decision-maker's note settles it, otherwise a checkpoint.
 26. REQ-26 (Scenario 16): For each REQ and AC linked to a replaced decision, groom proposes retain, revise, remove or add, with wording, and changes `requirements.md` only after the team approves.
@@ -215,13 +215,13 @@ Resume
 34. REQ-34 (Scenarios 15–23): After a resume the status is recomputed from what is still pending.
 
 Other modes and edge cases
-35. REQ-35 (Scenario 24): At session start, before any design discussion, `/design` lists the pending checkpoints, the assumption items and any decision replaced since the last design, and proceeds after one acknowledgement. When a design decision rests on a pending item, `/design` names that ID in `design.md`, and says so again when the design decision is irreversible. ⟨DEC-6⟩
-36. REQ-36 (Scenario 25): `/build` lists the same items and proceeds after one acknowledgement. Its readiness gate treats tagged checkpoints and assumption items as warn-and-acknowledge; any other open question still stops the build as today. ⟨DEC-6⟩
-37. REQ-37 (Scenario 26): `/build` stops when the feature is not ready, or when a decision was replaced after the design and `/design` has not been re-run, and names the mode to run. `/design` on a not-ready feature warns, points to `/groom`, and does not design the parts that rest on the blocking item. ⟨DEC-6⟩
+35. REQ-35 (Scenario 24): At session start, before any design discussion, `/design` lists the pending checkpoints, the assumption items and any decision replaced since the last design, and proceeds after one acknowledgement. When a design decision rests on a pending item, `/design` names that ID in `design.md`, and says so again when the design decision is irreversible.
+36. REQ-36 (Scenario 25): `/build` lists the same items and proceeds after one acknowledgement. Its readiness gate treats tagged checkpoints and assumption items as warn-and-acknowledge; any other open question still stops the build as today.
+37. REQ-37 (Scenario 26): `/build` stops when the feature is not ready, or when a decision was replaced after the design and `/design` has not been re-run, and names the mode to run. `/design` on a not-ready feature warns, points to `/groom`, and does not design the parts that rest on the blocking item.
 38. REQ-38 (Scenario 27): With no decision record, or with nothing pending, `/groom`, `/design` and `/build` show no new warning and behave as in 1.15.0. Nothing is back-filled.
 39. REQ-39 (Scenario 28): Without a ticket, or when the board cannot be read, the decision record, the reply request and the status are still written, and board steps are skipped under the existing rules.
 40. REQ-40 (Scenario 29): With a ticket, the close comment lists remaining open questions, pending checkpoints and assumption items under three distinct tags, each with its ID and owner. A resume posts a follow-up comment listing what was confirmed, replaced or is still pending; earlier comments are not edited.
-41. REQ-41 (Scenario 29): Groom calls `transition(groom)` only when the feature is marked ready, under either ready status. A not-ready close does not move the ticket and says why in one line. ⟨DEC-7⟩
+41. REQ-41 (Scenario 29): Groom calls `transition(groom)` only when the feature is marked ready, under either ready status. A not-ready close does not move the ticket and says why in one line.
 42. REQ-42 (Scenario 30): When a requirement change reaches `/groom` through the Related open-story route on a feature that has a decision record, the change is logged in the record as a decision under the same rules.
 
 Release
@@ -240,7 +240,7 @@ Release
 ## Context
 - **Ticket created after grooming.** The session was groomed without a ticket; issue #101 was created the next day (2026-12-01) at the feature owner's request. The Related open-story check was not run, and the board was not consulted beyond a read of open issue titles. No board comment or ticket move was made at close.
 - **Classified as an enhancement** by the feature owner, so the capabilities registry and roadmap were not read. `docs/domain/` is empty; the "why" comes from the feature owner in the session.
-- **This document is itself a first pass.** The feature owner confirmed the purpose in the session, then delegated the remaining decisions. They were taken by the session with three sub-agents (scope and scenarios, behaviour rules, consumer check) and reconciled; see the [decision record](decision-record.md). The owner has not yet confirmed the 12 checkpoints.
+- **This document is itself a first pass.** The feature owner confirmed the purpose in the session, then delegated the remaining decisions. They were taken by the session with three sub-agents (scope and scenarios, behaviour rules, consumer check) and reconciled; see the [decision record](decision-record.md). The owner confirmed all 12 checkpoints in a resume session on 2026-12-01, answering each one live, so no requirement here rests on an unconfirmed decision.
 - **Origin.** The pattern comes from a grooming session run by hand without the decision-maker in the room. No content from that session appears here.
 - **Today's gates this change touches:** groom Session close step 2 (blocks on any open functional gap), build's Build-readiness gate (stops on any open question in the issue body or comments), and groom Session close step 6 (moves the ticket with no prompt).
 - **Status line has no defined place today.** Existing `requirements.md` files put it first, last, or nowhere. REQ-20 fixes that for new files only.
@@ -248,7 +248,7 @@ Release
 - **Process maps:** none apply.
 
 ## Out of scope
-Scenarios deliberately excluded ⟨DEC-11, DEC-12, DEC-13, to confirm⟩:
+Scenarios deliberately excluded:
 - More than one decision-maker, each confirming different checkpoints. One decision-maker per feature; others are owners of open items.
 - The decision-maker joining or leaving partway through a session. The team closes the first pass and resumes.
 - Reminders, deadlines, or treating silence as agreement after a period.
@@ -283,23 +283,23 @@ No functional open items. Design questions for `/design`:
 - [ ] Version number and migration-note wording. — owner: /design
 
 ## Acceptance criteria
-- AC-1 (Scenario 1): Given `/groom` with no statement about the decision-maker, the presence question appears after the ticket and related-story gates and before any Phase 1 output; an empty or off-topic reply gets the question again. ⟨DEC-3⟩
-- AC-2 (Scenario 1): Given an invocation that states the decision-maker is absent, groom does not ask the presence question and asks only who they are. ⟨DEC-3⟩
+- AC-1 (Scenario 1): Given `/groom` with no statement about the decision-maker, the presence question appears after the ticket and related-story gates and before any Phase 1 output; an empty or off-topic reply gets the question again.
+- AC-2 (Scenario 1): Given an invocation that states the decision-maker is absent, groom does not ask the presence question and asks only who they are.
 - AC-3 (Scenario 2): Given "present" on a feature with no record, the prompts shown and files written match 1.15.0 apart from the one entry question, and no decision record exists after close.
 - AC-4 (Scenario 3): Given "absent", the decision record written at close names the decision-maker and the team decider.
 - AC-5 (Scenario 3): In a first-pass session, Scenario 2 is not presented until Scenario 1 has an explicit In / Out / Revise answer.
 - AC-6 (Scenario 3): Every decision in the record has an ID, at least two options or a stated single-option reason, the choice, the reason, who, the date and linked REQ/AC IDs; the record contains no storage, schema or API choice.
-- AC-7 (Scenario 4): The purpose, the scope list, each scenario exclusion, each consumer exclusion and each hand-over appear as checkpoints. ⟨DEC-4⟩
-- AC-8 (Scenarios 3, 4): A decision that only restates a rule from a domain doc is final and cites the doc; a decision setting a user-visible threshold with no source is a checkpoint; asked to lower a rule-caught checkpoint to final, groom declines. ⟨DEC-4⟩
+- AC-7 (Scenario 4): The purpose, the scope list, each scenario exclusion, each consumer exclusion and each hand-over appear as checkpoints.
+- AC-8 (Scenarios 3, 4): A decision that only restates a rule from a domain doc is final and cites the doc; a decision setting a user-visible threshold with no source is a checkpoint; asked to lower a rule-caught checkpoint to final, groom declines.
 - AC-9 (Scenario 5): Groom does not accept an open item without an owner; it asks for a working assumption and whether it is safe, and records an assumption only after the team states or accepts it.
 - AC-10 (Scenarios 6, 11): With one open item and no safe assumption, no REQ or AC states the missing answer as fact, groom lists the item with its owner, writes a not-ready status, and does not suggest `/design`.
 - AC-11 (Scenario 7): A third-party item appears in its own list in the record, and in the reply request under "for information" with no Agree / Change choice.
-- AC-12 (Scenario 8): After a hand-over, the receiving feature's files are byte-identical, the hand-over is listed as a checkpoint, and it is not counted among open items. ⟨DEC-9⟩
+- AC-12 (Scenario 8): After a hand-over, the receiving feature's files are byte-identical, the hand-over is listed as a checkpoint, and it is not counted among open items.
 - AC-13 (Scenario 9): A decision whose choice differs from the first proposal shows both options and the reason for the change.
 - AC-14 (Scenarios 4–8): Each REQ and AC resting on a pending checkpoint or assumption carries a mark naming the decision ID; those resting only on final decisions carry none.
 - AC-15 (Scenario 10): The close commit contains `requirements.md` and the decision record together; neither is written before close.
 - AC-16 (Scenario 10): The reply request lists exactly the pending checkpoint IDs, each with a plain-language summary, and groom makes no attempt to send it.
-- AC-17 (Scenario 10): With 3 checkpoints pending, 1 assumption item and no blocker, the status shows first-pass readiness with those two counts and is not the string `Groomed — ready for /design`. ⟨DEC-5⟩
+- AC-17 (Scenario 10): With 3 checkpoints pending, 1 assumption item and no blocker, the status shows first-pass readiness with those two counts and is not the string `Groomed — ready for /design`.
 - AC-18 (Scenario 12): A first-pass session that ends with every decision final writes the status `Groomed — ready for /design` exactly, and a decision record exists.
 - AC-19 (Scenarios 10–12): A newly written `requirements.md` has its status line in the place the output format defines; an existing file's status line is not moved.
 - AC-20 (Scenario 13): With a mark in `requirements.md` naming a decision ID that is not in the record, close fails, names the mismatch, and returns to the relevant phase.
@@ -310,16 +310,16 @@ No functional open items. Design questions for `/design`:
 - AC-25 (Scenario 18): Given a Change that removes a scope item, groom announces a return to Phase 1b and re-confirms the scope list before editing any requirement.
 - AC-26 (Scenario 19): Given a Change on a feature that has `design.md`, groom names `design.md` (and `test-plan.md` if present) as possibly stale, leaves them unmodified, and the status shows changed after design.
 - AC-27 (Scenario 20): Given a reply naming an ID that does not exist, or an Agree with "only if …", groom records nothing for that ID and asks the team.
-- AC-28 (Scenario 21): On resume groom asks present-or-relayed before recording anything; a relayed confirmation shows relayer, date and channel in the record; when the team says a change is its own, the new decision is a checkpoint and nothing is recorded as confirmed. ⟨DEC-8⟩
+- AC-28 (Scenario 21): On resume groom asks present-or-relayed before recording anything; a relayed confirmation shows relayer, date and channel in the record; when the team says a change is its own, the new decision is a checkpoint and nothing is recorded as confirmed.
 - AC-29 (Scenario 22): Given an answer to an open item that differs from its assumption, groom lists the REQ/ACs that rested on the assumption and proposes changes before editing.
 - AC-30 (Scenario 23): After two resume sessions that add and replace decisions, no ID has changed number, no ID is used twice, and withdrawn and replaced decisions are still in the record.
 - AC-31 (Scenarios 15–23): After a resume that clears every pending item, the status becomes exactly `Groomed — ready for /design`.
-- AC-32 (Scenario 24): `/design` on a first-pass feature lists the pending items before any design option and waits for one acknowledgement; a design decision resting on a pending item names that ID in `design.md`. ⟨DEC-6⟩
-- AC-33 (Scenario 25): `/build` on a first-pass feature lists pending items and continues after one acknowledgement; a tagged checkpoint comment on the ticket does not by itself stop the build, and an untagged open question still does. ⟨DEC-6⟩
-- AC-34 (Scenario 26): `/build` on a not-ready feature, or on one changed after design, stops and names the mode to run. `/design` on a not-ready feature warns, points to `/groom`, and leaves the blocked area undesigned. ⟨DEC-6⟩
+- AC-32 (Scenario 24): `/design` on a first-pass feature lists the pending items before any design option and waits for one acknowledgement; a design decision resting on a pending item names that ID in `design.md`.
+- AC-33 (Scenario 25): `/build` on a first-pass feature lists pending items and continues after one acknowledgement; a tagged checkpoint comment on the ticket does not by itself stop the build, and an untagged open question still does.
+- AC-34 (Scenario 26): `/build` on a not-ready feature, or on one changed after design, stops and names the mode to run. `/design` on a not-ready feature warns, points to `/groom`, and leaves the blocked area undesigned.
 - AC-35 (Scenario 27): `/groom`, `/design` and `/build` on a feature with no decision record show no pending-item warning and write nothing new.
 - AC-36 (Scenario 28): In a ticket-less first-pass session the record, reply request and status are written and no board call is made.
-- AC-37 (Scenario 29): With a ticket, the close comment shows open questions, checkpoints and assumption items under three distinct tags; on a post failure the error and the permission needed are shown. ⟨DEC-7⟩
-- AC-38 (Scenario 29): On a ready close (either status) the ticket is moved by `transition(groom)`; on a not-ready close it is not moved and groom says why in one line. ⟨DEC-7⟩
+- AC-37 (Scenario 29): With a ticket, the close comment shows open questions, checkpoints and assumption items under three distinct tags; on a post failure the error and the permission needed are shown.
+- AC-38 (Scenario 29): On a ready close (either status) the ticket is moved by `transition(groom)`; on a not-ready close it is not moved and groom says why in one line.
 - AC-39 (Scenario 30): A requirement change approved through the Related open-story route on a feature with a decision record appears in the record as a new decision with its linked REQ/ACs.
 - AC-40 (all scenarios): Every `dist/<adapter>/` contains the updated groom, design and build text; `plugin.json` is bumped; a migration note, an ADR and a test plan exist; `docs/capabilities.md` describes the first-pass path; every example in the shipped text is invented.

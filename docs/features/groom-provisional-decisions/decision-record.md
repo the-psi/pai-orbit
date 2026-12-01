@@ -4,13 +4,16 @@
 **First pass:** 2026-11-30
 **Decision-maker:** the feature owner (confirmed the purpose in the session, then delegated the rest)
 **Decided for the team:** the grooming session, using three sub-agents (scope and scenarios, behaviour rules, consumer check); where two reports disagreed, the session chose and says so below
-**Pending:** 12 to confirm · 0 open · 0 handed to another feature
+**Confirmed:** 2026-12-01 — the feature owner answered each checkpoint live in a resume session (not relayed); all 12 agreed, none changed
+**Pending:** 0 to confirm · 0 open · 0 handed to another feature
 
 States: **Final** — the team's call, or already confirmed. **To confirm** — taken by the team, needs the decision-maker's sign-off. **Open** — not taken; has an owner and a working assumption. **Handed over** — belongs to another feature. **Replaced** — kept for history; points to its replacement.
 
 In the option lists, ✓ marks the option chosen and "(first proposed)" marks the option on the table before the sub-agents reviewed it.
 
-## To confirm
+## Confirmed by the decision-maker
+
+DEC-2 to DEC-13 were checkpoints after the first pass. Each was agreed by the feature owner on 2026-12-01 and is now final.
 
 ### DEC-2 — The scope list
 - Options: ✓ the list in `requirements.md` → Scope, which is the list first shown to the owner with these changes: "no change when the decision-maker is present" now reads "no change other than the one entry question"; "no board changes" now reads "no change to the `/board` skill, but groom's own use of it at close gets a rule"; a test plan, a defined place for the status line, and an audit check on the record are added · the list as first shown (first proposed)
@@ -139,19 +142,4 @@ The how-questions are listed in `requirements.md` → Open questions. The larges
 
 ## Reply request
 
-Feature: groom-provisional-decisions. Please answer Agree or Change for each line; add a note where you want something different.
-
-```
-DEC-2:  Scope list as written, with a test plan, a defined status-line place and a record audit added.
-DEC-3:  Groom asks "is the person who confirms decisions here?" in every session.
-DEC-4:  Checkpoint rule: settled in writing = final; otherwise user-facing, money/legal, in/out/ownership, contradicts a source, or hard to undo = checkpoint.
-DEC-5:  A first pass can be marked ready for /design with checkpoints and safe assumptions pending. No safe assumption still blocks.
-DEC-6:  /design warns once. /build warns once, and stops if the feature is not ready or the design is out of date.
-DEC-7:  The board ticket moves when the feature is ready (either status), and stays put when it is not.
-DEC-8:  A reply relayed by a team member counts as confirmation, recorded with who, when and how.
-DEC-9:  A question for another feature is recorded here and shown to you; the other feature is not edited or notified.
-DEC-10: Functional open items live in the decision record; design questions stay in Open questions.
-DEC-11: Only /design and /build change. /catchup, /test, /playwright, /review, /plan and /epic are left for later.
-DEC-12: Plain-text reply now; a page with buttons later. Groom never sends anything.
-DEC-13: Left out: several decision-makers, joining mid-session, reminders, checking who replied, back-filling old features, saving before close.
-```
+Sent and answered on 2026-12-01: Agree on DEC-2 to DEC-13. Nothing is pending.
