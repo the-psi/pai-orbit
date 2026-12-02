@@ -253,6 +253,10 @@ To target another tool (e.g., Continue, Aider, Windsurf):
 3. Emit a `dist/<tool>/README.md` documenting what was lossy.
 4. The top-level `build.sh` discovers it automatically via `adapters/*/build.sh`.
 
+### Adding a File to the Codex Adapter's `dist/`
+
+If a new file shipped in `dist/codex/` can hold project settings, add it to the ownership sets in `plugins/pai-orbit/adapters/codex/install.js` (`KEEP_AND_APPEND`, `CONFLICT_SIDE_FILE`, or `SPLICE_CONFIGURE`) and to the list in `adapters/codex/test/install.test.js`. Otherwise `update codex` overwrites the user's copy. See the ADR `2026-11-24-codex-update-preserve-project-settings`.
+
 ---
 
 ## Key Design Principles

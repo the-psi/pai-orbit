@@ -99,6 +99,17 @@ function writeIfChanged(dest, content) {
   return true;
 }
 
+// Backups and side-files are never legitimately symlinks. If one is planted, remove the link itself
+// (not its target) so the write cannot be redirected to another file.
+function writeSideFile(file, content) {
+  try {
+    if (fs.lstatSync(file).isSymbolicLink()) fs.unlinkSync(file);
+  } catch {
+    // Nothing there yet.
+  }
+  return writeIfChanged(file, content);
+}
+
 // Split text into { before, block, after } around the CONFIGURE markers; null if absent.
 function splitConfigure(text) {
   const s = text.search(CONFIGURE_START);
@@ -111,7 +122,12 @@ function splitConfigure(text) {
 // Markdown: append "## Section" blocks present in the template but absent in the user's file.
 function appendMissingSections(userText, tplText) {
   const parts = tplText.split(/^(?=## )/m).filter((p) => p.startsWith('## '));
-  const have = new Set(userText.split('\n').filter((l) => l.startsWith('## ')).map((l) => l.trim()));
+  const have = new Set();
+  let fenced = false;
+  for (const l of userText.split('\n')) {
+    if (/^\s*```/.test(l)) fenced = !fenced;
+    else if (!fenced && l.startsWith('## ')) have.add(l.trim());
+  }
   const added = [];
   let out = userText;
   for (const p of parts) {
@@ -124,6 +140,8 @@ function appendMissingSections(userText, tplText) {
 }
 
 // TOML: append [tables] missing from the user's file; report new keys inside existing tables.
+// ponytail: [[array tables]] are not recognised; their keys count under the previous table (only skews the
+// "new key available" note). The shipped template has none; handle them if it ever does.
 function parseToml(text) {
   const tables = new Map([['', { keys: new Set(), text: '' }]]);
   let cur = '';
@@ -219,7 +237,7 @@ function installFile(src, dest, rel, s) {
 
   if (exists && CONFLICT_SIDE_FILE.has(rel)) {
     if (Buffer.compare(fs.readFileSync(dest), srcBuf) === 0) return;
-    writeIfChanged(`${dest}.pai-orbit-new`, srcBuf);
+    writeSideFile(`${dest}.pai-orbit-new`, srcBuf);
     const { removed, added } = lineDiffCounts(fs.readFileSync(dest, 'utf8'), srcBuf.toString('utf8'));
     s.conflicts.push(
       `${rel} differs from the new release (${removed} of your lines not in the release, ${added} release lines not in yours) — ` +
@@ -235,12 +253,12 @@ function installFile(src, dest, rel, s) {
     const n = splitConfigure(tpl);
     let next = tpl;
     if (!o || !n) {
-      writeIfChanged(`${dest}.pai-orbit-old`, old);
+      writeSideFile(`${dest}.pai-orbit-old`, old);
       s.backups.push(`${rel}: CONFIGURE markers missing — new script installed, old saved as ${rel}.pai-orbit-old; re-add your repo paths`);
     } else {
       next = n.before + o.block + n.after;
       if (o.before !== n.before || o.after !== n.after) {
-        writeIfChanged(`${dest}.pai-orbit-old`, old);
+        writeSideFile(`${dest}.pai-orbit-old`, old);
         s.backups.push(`${rel}: differs outside the CONFIGURE block — old script saved as ${rel}.pai-orbit-old`);
       }
     }
@@ -253,7 +271,7 @@ function installFile(src, dest, rel, s) {
 
   // hooks.json is plugin-owned but users may add their own entries: keep the old file if it differs.
   if (exists && rel === '.codex/hooks.json' && Buffer.compare(fs.readFileSync(dest), srcBuf) !== 0) {
-    writeIfChanged(`${dest}.pai-orbit-old`, fs.readFileSync(dest));
+    writeSideFile(`${dest}.pai-orbit-old`, fs.readFileSync(dest));
     s.backups.push(`${rel}: replaced with the new release — your previous file saved as ${rel}.pai-orbit-old; copy over any hook entries you added`);
   }
 

@@ -212,3 +212,40 @@ test('weak security settings are warned about, never changed; safe/missing/comme
   set(quiet, (t) => t.replace(/^approval_policy = .*\n/m, '# approval_policy = "never"\n').replace(/^sandbox_mode = .*\n/m, '') + '\n[other]\nsandbox_mode = "danger-full-access"\n');
   assert.doesNotMatch(install(quiet, 'update'), /Security warnings/, 'missing key, comment, and keys inside a [table] are quiet');
 });
+
+test('a planted symlink at a backup/side-file path is replaced, never followed', () => {
+  const p = configuredProject();
+  const victim = path.join(tmp(), 'victim.txt');
+  fs.writeFileSync(victim, 'untouched');
+  fs.writeFileSync(path.join(p, 'AGENTS.md'), 'project rules');
+  fs.appendFileSync(path.join(p, '.codex/hooks.json'), '\n/* mine */\n');
+  fs.symlinkSync(victim, path.join(p, '.codex/hooks.json.pai-orbit-old'));
+  fs.symlinkSync(victim, path.join(p, 'AGENTS.md.pai-orbit-new'));
+
+  install(p, 'update');
+
+  assert.equal(fs.readFileSync(victim, 'utf8'), 'untouched');
+  for (const f of ['.codex/hooks.json.pai-orbit-old', 'AGENTS.md.pai-orbit-new']) {
+    assert.ok(!fs.lstatSync(path.join(p, f)).isSymbolicLink(), `${f} is now a regular file`);
+  }
+  assert.match(fs.readFileSync(path.join(p, '.codex/hooks.json.pai-orbit-old'), 'utf8'), /mine/);
+});
+
+test('a "## Heading" inside a code fence does not count as an existing section', () => {
+  const p = configuredProject();
+  const cfg = path.join(p, '.codex/pai-orbit-config.md');
+  edit(cfg, (t) => t.slice(0, t.indexOf('## MCP')) + '\n```\n## MCP\n```\n');
+  install(p, 'update');
+  const after = fs.readFileSync(cfg, 'utf8');
+  assert.equal(after.match(/^## MCP/gm).length, 2, 'the example in the fence plus the real appended section');
+  assert.match(after, /fill this section in/);
+});
+
+test('every top-level file shipped in dist/codex is classified (ownership list guard)', () => {
+  const dist = path.resolve(__dirname, '..', '..', '..', 'dist', 'codex');
+  const files = (d) => fs.readdirSync(d, { withFileTypes: true }).filter((e) => e.isFile()).map((e) => e.name).sort();
+  // A new file here means: decide in install.js (KEEP_AND_APPEND / CONFLICT_SIDE_FILE / SPLICE_CONFIGURE,
+  // or plugin-owned), then add its name to this list.
+  assert.deepEqual(files(path.join(dist, '.codex')), ['config.toml', 'hooks.json', 'pai-orbit-config.md', 'team.md']);
+  assert.deepEqual(files(dist), ['AGENTS.md', 'README.md']);
+});
