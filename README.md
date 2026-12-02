@@ -1,4 +1,4 @@
-# pai-orbit · v1.11.2
+# pai-orbit · v1.15.1
 
 A structured developer methodology harness for Claude Code, Cursor, GitHub Copilot, and OpenAI Codex (beta) — installed as a plugin in Claude Code and Cursor, and with one command for Copilot and Codex.
 
@@ -11,6 +11,9 @@ pai-orbit gives your project a shared vocabulary for how work gets done — dist
 Software teams waste context constantly: half-designed features get built, build sessions derail into planning debates, agronomic (or domain) questions get answered with guesses. pai-orbit imposes a light discipline: **each slash command puts Claude into a distinct headspace with a defined output destination.** Switching is explicit. Outputs are saved. Nothing important lives only in a conversation.
 
 ```
+Session start
+/catchup         → read-only briefing — what the team shipped, open PRs, what's assigned to you, what to pick next
+
 Backlog
 /arch            → architecture declaration — produces docs/architecture/ (system, constraints, stack)
 /domain          → domain knowledge — produces docs/domain/
@@ -118,9 +121,22 @@ Workflow skills (`/git`, `/board`, `/analysis`, `/data-model`, `/process-map`, `
 
 > **`/groom` readiness gate** — before handing off to `/design`, `/groom` audits every open question and classifies it as a *functional gap* (what the system does — must be resolved) or a *design question* (how it does it — deferred to `/design`). The feature is not marked groomed until all functional gaps are closed. This prevents half-specified features from entering design.
 
-> **`/review security`** — the security-focused pass is a sub-mode of `/review`. Use `/review` for full code review, `/review security` for the OWASP checklist, or `/review full` for both in sequence. Critical and High findings block merge.
+> **`/review security`** — the security-focused pass is a sub-mode of `/review`. Use `/review` for full code review (it runs the security pass on its own when the diff touches auth, routes, input, outbound calls, CI/CD, IaC or dependencies, and first shows a short tick-list of the checks that apply), `/review security` for the security pass only, or `/review full` for both always. After the checklist it offers an opt-in, read-only live check of the changed routes on your local instance. Critical and High findings block merge.
 
-> **v1.11.2 — Codex `update` preserves project settings.** `npx github:the-psi/pai-orbit update codex` no longer resets `.codex/pai-orbit-config.md`, `team.md`, `config.toml`, or the lint hooks' `repo=` paths (previously lint silently stopped running). Migration: existing installs upgrade in place; your first update may report `AGENTS.md`/`README.md` conflicts (`*.pai-orbit-new`) and `.pai-orbit-old` backups, and you must re-trust changed hooks with `/hooks`. See [docs/codex-install-and-usage.md](docs/codex-install-and-usage.md).
+> **Migrating to v1.15.0 — modes now move their own ticket.** `/groom`, `/design`, `/build` and `/review` move the ticket at close-out using a `## Mode transitions` map that `/setup` writes.
+> - Re-run `/setup` once — it adds `## Mode transitions` to `.claude/pai-orbit-config.md` (existing sections untouched).
+> - Until you do, those modes finish normally and print: "No mode-transition map — re-run /setup to enable automatic board moves."
+> - `/build` no longer closes the issue; it moves it (e.g. to In review). The issue closes on merge via `closes #N`.
+> - `/review` never moves the issue to Done by default. Done comes from the merge (your board's merge automation or `closes #N`). If your board has an "Approved" or "Ready to merge" column, an approving review moves the issue there.
+> - GitHub Projects: run `gh auth refresh -s project` if moves fail with a permission error.
+
+> **v1.14.0 — `/build` handles security findings lists.** Give `/build` a findings tracker (`.xlsx` / `.csv`) or assessment report: it triages each finding against the code, asks the owner once to confirm the plan, fixes by root-cause group with an attack test per `code`-lane finding, lists ops work (key rotation, history purge) in `ops-actions.md`, and writes results to a copy of the tracker. Usage: `/build Goal: fix the findings in <path>`. Update pai-orbit to pick it up (see [Updating](#updating)).
+
+> **v1.13.0 — `/build` orchestrates parallel streams.** For builds over 3 files, `/build` now splits work into code, tests and docs streams run by the primary agent: dependent tasks in order, independent tasks together, changes reported and reconciled at each layer, then one verification run. Same behaviour on every adapter within the tool's agent cap. Update pai-orbit to pick it up (see [Updating](#updating)).
+
+> **v1.12.0 — `/catchup` session-start briefing.** A new read-only mode for the start of a work session: it reads the project baseline, reports what the team shipped and what is open, lists what is assigned to you and any reviews waiting on you, and proposes what to pick next. It writes nothing and creates no branch — hand off to `/build` when you pick something. PR and board access go through `/git` and `/board`; handles and keys resolve from `.claude/pai-orbit-config.md` and `.claude/team.md`. Update pai-orbit to pick it up (see [Updating](#updating)).
+
+> **v1.15.1 — Codex `update` preserves project settings.** `npx github:the-psi/pai-orbit update codex` no longer resets `.codex/pai-orbit-config.md`, `team.md`, `config.toml`, or the lint hooks' `repo=` paths (previously lint silently stopped running). Migration: existing installs upgrade in place; your first update may report `AGENTS.md`/`README.md` conflicts (`*.pai-orbit-new`) and `.pai-orbit-old` backups, and you must re-trust changed hooks with `/hooks`. See [docs/codex-install-and-usage.md](docs/codex-install-and-usage.md).
 
 > **v1.11.0 — `/arch define` for greenfield architecture.** A new `/arch` sub-mode that *decides* an architecture instead of describing one: measurable drivers (`docs/architecture/drivers.md`, new), a system context diagram, a decomposition derived from domain language and `/process-map` lanes, style selection from a catalogue scored against the ranked drivers (with an ADR), structure, constraints with fitness functions, and stack last. `/arch update` now detects upstream changes — a process map, UX journey, domain knowledge, or drivers changed since the architecture was derived — and assesses their impact. `/arch init` remains the path for existing codebases. Existing `system.md` / `constraints.md` files keep working; the new sections are optional. Update pai-orbit to pick it up (see [Updating](#updating)).
 
@@ -167,7 +183,7 @@ See [`docs/cursor-plugin-install-and-usage.md`](docs/cursor-plugin-install-and-u
 
 ### GitHub Copilot (VS Code)
 
-Copilot users get real invokable slash commands (`/groom`, `/design`, `/build`, `/git`, …) — 29 prompts (14 modes, 6 skills, 7 service-builder agents, 2 named agents: `/docs-writer` and `/cross-repo-impact`) plus 5 auto-attaching instructions files. Install with one command from the project root:
+Copilot users get real invokable slash commands (`/groom`, `/design`, `/build`, `/git`, …) — 30 prompts (15 modes, 6 skills, 7 service-builder agents, 2 named agents: `/docs-writer` and `/cross-repo-impact`) plus 5 auto-attaching instructions files. Install with one command from the project root:
 
 ```bash
 npx github:the-psi/pai-orbit init copilot

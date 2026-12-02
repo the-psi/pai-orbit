@@ -53,7 +53,7 @@ registered hooks; hook trust is invalidated by every hook edit.
 ```
 project-root/
 ├── AGENTS.md                             # Codex reads at project root
-├── .agents/skills/                       # 7 operational + 15 mode skills
+├── .agents/skills/                       # 7 operational + 16 mode skills
 ├── .codex/agents/                        # docs-writer.toml, cross-repo-impact.toml
 ├── .codex/hooks/                         # bash-guard, arch-drift-wrapper, lint-*-wrapper (+ .ps1 variants)
 ├── .codex/hooks.json                     # official nested schema with commandWindows overrides
@@ -66,7 +66,7 @@ project-root/
 1. Launch `codex` in the project. Trust the project when prompted.
 2. Run `/hooks` to trust the four registered hooks. Every hook edit invalidates trust — re-run after upgrades.
 3. Run `\$setup` to scaffold `.codex/pai-orbit-config.md`, `.codex/team.md`, and to fill in the lint hooks' `repo=` block.
-4. Run `/skills` to see the 22 skills.
+4. Run `/skills` to see the 23 skills.
 
 ## Skills
 
@@ -76,7 +76,7 @@ project-root/
 
 **15 mode skills** — explicit-only (invoked as `\$mode-name`; `agents/openai.yaml` disables implicit invocation):
 
-- `arch`, `build`, `data`, `design`, `domain`, `groom`, `incident`, `orbit-plan`, `orbit-review`, `playwright`, `release`, `setup`, `suggest-skills`, `test`, `ux`
+- `arch`, `build`, `catchup`, `data`, `design`, `domain`, `groom`, `incident`, `orbit-plan`, `orbit-review`, `playwright`, `release`, `setup`, `suggest-skills`, `test`, `ux`
 
 Two modes are renamed in the Codex build to avoid ergonomic collision with Codex's built-in slash commands:
 
@@ -87,7 +87,7 @@ The rename is preventive: `/plan` and `\$plan` live in different namespaces so t
 
 ## Multi-agent primitives (Codex-native)
 
-Codex enables five collaboration tools via `features.multi_agent` (stable, default true): `spawn_agent`, `send_input`, `resume_agent`, `wait_agent`, `close_agent`. The primary agent orchestrates subagents through these tools; use `/agent` to switch active agent threads. pai-orbit ships `docs-writer` and `cross-repo-impact` as native Codex subagents in `.codex/agents/`.
+Codex enables five collaboration tools via `features.multi_agent` (stable, default true): `spawn_agent`, `send_input`, `resume_agent`, `wait_agent`, `close_agent`. The primary agent orchestrates subagents through these tools; use `/agent` to switch active agent threads. pai-orbit ships `docs-writer` and `cross-repo-impact` as native Codex subagents in `.codex/agents/`. /build splits work into code, tests and docs streams that the primary agent spawns directly (subagents never spawn children). Codex caps open agent threads and `spawn_agent` errors at the cap instead of queueing, so the orchestrator keeps open agents within the cap, closes finished ones with `close_agent`, and holds excess tasks until a slot frees.
 
 ## Hooks
 

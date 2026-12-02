@@ -113,7 +113,7 @@ sequenceDiagram
 Four lists printed at the end: **preserved**, **added**, **migrated**, **conflicts** (plus backups), then the re-trust warning when hooks changed. Per D9, a **Security warnings** block is printed when a preserved `config.toml` has a weak `approval_policy` or `sandbox_mode`.
 
 ## Release and compatibility
-- No `dist/codex/` layout change; installer behaviour change only. Patch bump to **1.11.2** in `plugin.json` and the README/CLAUDE.md version references, with a migration note: existing installs upgrade in place; first update may report AGENTS.md/README conflicts and `.pai-orbit-old` backups (constraint 7).
+- No `dist/codex/` layout change; installer behaviour change only. Patch bump to **1.15.1** in `plugin.json` and the README/CLAUDE.md version references, with a migration note: existing installs upgrade in place; first update may report AGENTS.md/README conflicts and `.pai-orbit-old` backups (constraint 7).
 - Update `docs/codex-install-and-usage.md` (preserve vs refresh table, re-trust, remove "safe to overwrite" claim), the Codex `build.sh` README text, `install.js` usage text and header comment, and `setup-append.md`.
 - Never hand-edit `dist/`; rebuild with `bash plugins/pai-orbit/build.sh`.
 
@@ -126,7 +126,7 @@ Four lists printed at the end: **preserved**, **added**, **migrated**, **conflic
 1. `install.js`: ownership list, skip/append logic, splice, side-files, summary, re-trust detection.
 2. `node:test` suite with fake `ruff`/`eslint`.
 3. `setup-append.md` guard + §3 text.
-4. Docs, README text in `build.sh`, usage text, version bump 1.11.2 + migration note, rebuild `dist/`.
+4. Docs, README text in `build.sh`, usage text, version bump 1.15.1 + migration note, rebuild `dist/`.
 5. ADR (see session close).
 6. D9 follow-up: in `install.js`, after the `config.toml` merge, line-match top-level `approval_policy` / `sandbox_mode` (ignore comments, stop at first `[table]`) and print the Security warnings block when weak; tests for weak, safe, missing-key, and repeat-update cases; document in `docs/codex-install-and-usage.md`.
 

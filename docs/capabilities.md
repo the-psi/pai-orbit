@@ -95,7 +95,11 @@ Before design discussion for ticketed work, checks open stories for requirement 
 **Writes:** Code (in sub-repos), docs/domain/product-capabilities.md  
 **Switch to:** `/design` for non-trivial design questions, `/groom` for unclear requirements, `/plan` for priority questions
 
-Before branch setup and code edits for ticketed work, checks open stories for requirement changes, overlaps, or duplicates and pauses for the developer to classify plausible matches. Reads CLAUDE.md and relevant docs before starting. Checks the task board. Spawns sub-agents per service for parallel work. Before switching modes mid-session, saves a handoff note to `docs/wip/session-capture-<date>.md`. After shipping: closes the board item, creates issues for newly discovered tasks, updates product-capabilities.md, records design choices as ADRs.
+Before branch setup and code edits for ticketed work, checks open stories for requirement changes, overlaps, or duplicates and pauses for the developer to classify plausible matches. Reads CLAUDE.md and relevant docs before starting. Checks the task board. For builds over 3 files the primary agent orchestrates parallel code / tests / docs streams (per repo; dependent tasks in order, independent tasks together, change reports reconciled at each layer, one verification run after merge); ≤ 3 files run without an orchestrator. Works on every adapter, within each tool's agent cap (excess tasks wait; tools without parallel agents run the same order sequentially). Before switching modes mid-session, saves a handoff note to `docs/wip/session-capture-<date>.md`. After shipping: moves the board item via `/board` `transition(build)` (does not close it — the issue closes on merge), creates issues for newly discovered tasks, updates product-capabilities.md, records design choices as ADRs.
+
+**Security findings:** given a security findings file (a security assessment report, or a `.xlsx` / `.csv` tracker of security findings; it asks first if unclear), `/build` triages each against the code, asks the owner once to confirm the plan, fixes by root-cause group on a branch with a PR, with an attack test per `code`-lane finding (failing before, passing after) and the suite run after each group, marks fixes that change login, access or tokens `Fixed - owner review required`, lists ops work (credential rotation, history purge) as a checklist, and writes results to a **copy** of the tracker. Working files go to `docs/wip/security-fix-<date>/`. The rules, and a bundled `secret_scan.py` that checks produced files and the staged diff (including `.xlsx`, `.docx`, `.pptx` and other binary files) for leaked secret values without printing them, and reports content it knows it could not read instead of calling it clean (its known blind spots are listed in the script), live in `core/reference/security-findings.md`.
+
+Usage: `/build Goal: fix the findings in <path-to-findings.xlsx or .csv>`. Add "fix everything, don't ask" to skip the confirmation; the plan is still written to `triage.md`, and the owner confirms it in the PR review. Afterwards, complete `ops-actions.md` (e.g. rotate leaked keys) and run `/review security` in a fresh session (or have a person review); findings stay "Fixed - pending verification" until then, and the PR is not merged until the owner approves the fixes listed under "Do not merge" and the independent review passes. Working files stay uncommitted unless the owner says so.
 
 ---
 
@@ -107,6 +111,17 @@ Before branch setup and code edits for ticketed work, checks open stories for re
 **Switch to:** `/groom` for ungroomed features, `/design` for technical uncertainties
 
 Presents 2–3 options before recommending. Grounds recommendations in shipped capabilities and actual blockers. Does not close board items autonomously.
+
+---
+
+### `/catchup` — Catchup Mode
+
+**Headspace:** Session-start orientation — read-only  
+**Reads:** CLAUDE.md, `.claude/rules/`, `.claude/pai-orbit-config.md`, `.claude/team.md`, docs/architecture/, docs/decisions/, docs/plans/, docs/epics/, docs/domain/, docs/wip/session-capture-\*.md, git history, task board (via `/board`), PRs (via `/git`)  
+**Writes:** Nothing — briefing is printed to the conversation  
+**Switch to:** `/build` when the developer picks an item, `/groom` if it is ungroomed, `/design` if it has open design questions, `/plan` if priorities need rework
+
+Orients both Claude and the developer at the start of a session. Three phases: silently read the project baseline; report the project pulse (merges to the main branch, open and recently merged PRs, notable ADRs — last 7 days); then identify the developer from git identity + `team.md`, list their recent work, their open PRs, reviews waiting on them, items assigned to them on the board (falls back to `docs/plans/` + `docs/epics/` and says which source it used), and anything in flight. Ends with a ranked "suggested next" — finish in-flight PRs, unblock teammates' reviews, resume the last session capture, then sprint/priority/unblocked/smallest — and stops. Never creates a branch or starts work. Variants: `/catchup yesterday`, `/catchup me`.
 
 ---
 
@@ -128,7 +143,7 @@ Shows query before running. Prefers read-only. Flags data quality issues explici
 **Writes:** `.claude/pai-orbit-config.md`, `.claude/team.md`, `CLAUDE.md` stub, `.claude/agents/<service>-builder.md`, `.claude/hooks/*.sh`, `.claude/settings.json`, docs scaffold  
 **Switch to:** `/arch init` when setup is complete
 
-Discovers repo structure and tech stack, asks targeted questions in one block, queries the live board API for actual column/label taxonomy, generates all config and scaffold files. Creates and validates `.claude/hooks/` with all safety hooks wired into `.claude/settings.json`. Re-run when the stack or team changes significantly.
+Discovers repo structure and tech stack, asks targeted questions in one block, queries the live board API for actual column/label taxonomy and IDs, proposes and confirms a mode→column map (`## Mode transitions`), generates all config and scaffold files. Creates and validates `.claude/hooks/` with all safety hooks wired into `.claude/settings.json`. Re-run when the stack or team changes significantly.
 
 ---
 
@@ -162,9 +177,9 @@ Implements Playwright automation from a generated test plan — the automation c
 **Switch to:** `/build` for fixes, `/design` for architecture decisions
 
 Two sub-modes:
-- `/review` — full review: architecture conformance against `constraints.md`, conventions from CLAUDE.md, requirements match, safety
-- `/review security` — security-focused pass: full OWASP Top 10 checklist (injection, auth, authorisation, secrets, input validation, dependencies, cryptography, cloud/IAM). Critical and High findings block merge.
-- `/review full` — both passes in sequence
+- `/review` — full review: architecture conformance against `constraints.md`, conventions from CLAUDE.md, requirements match, safety. Runs the security pass automatically when the diff touches auth, routes, input, uploads, outbound calls, logging, CI/CD or IaC — no flag needed
+- `/review security` — security-focused pass: OWASP checklist (injection, auth incl. JWT config, authorisation incl. role guards on every changed route and API version, business logic, secrets, input validation incl. mass assignment and uploads, SSRF and deserialization, API hardening, client-side, logging, CI/CD and IaC, dependencies, cryptography, cloud/IAM), with the LLM first filtering the checklist to what applies to the diff and showing you a short tick-list. Live verification is one item on it: it runs every check a running app can answer (auth required, role guard, token lifetime, field exposure, verbose errors, injection differential on GET parameters, headers and CORS) on the changed routes only, against a local instance with throwaway accounts — rules in `core/reference/live-verification.md`, run only after a yes. Critical and High findings block merge.
+- `/review full` — both passes, always
 
 Produces sign-off documents the architect or tech lead can reference as an approval record.
 
@@ -222,13 +237,13 @@ Features link to an epic via the `## Epic` field in `requirements.md`. `/plan` r
 
 ### `/git`
 
-Git operations following the project's configured branching model. Covers commit conventions, branch naming, PR process, and safety rules (no force-push, no bulk staging, no hook bypass). Reads from `.claude/pai-orbit-config.md → ## Git`.
+Git operations following the project's configured branching model. Covers commit conventions, branch naming, PR process, PR listing (open and recently merged), and safety rules (no force-push, no bulk staging, no hook bypass). Reads from `.claude/pai-orbit-config.md → ## Git`.
 
 ---
 
 ### `/board`
 
-Task management — scan open stories for requirement changes, overlaps, and duplicates before creating stories or starting/resuming ticketed workflows; create issues, move cards, assign work, and close on ship. Records scan checkpoints in stable per-board, per-ticket files and resumes incrementally when the board supports a reliable complete query, otherwise running a full scan. Reports candidate status, assignee, evidence, requirement delta, impacted acceptance criteria, and confidence. For confirmed requirement changes, routes to `/groom` to propose exact acceptance-criteria edits classified as retain, revise, remove, or add; waits for developer approval before updating tickets or linking/commenting. Reads board config from `.claude/pai-orbit-config.md → ## Agile Board` and team roster from `.claude/team.md`. Supports GitHub Issues, GitHub Projects v2, Linear, Jira, GitLab, and Azure DevOps.
+Task management — scan open stories for requirement changes, overlaps, and duplicates before creating stories or starting/resuming ticketed workflows; create issues, move cards, assign work, and close on ship. Records scan checkpoints in stable per-board, per-ticket files and resumes incrementally when the board supports a reliable complete query, otherwise running a full scan. Reports candidate status, assignee, evidence, requirement delta, impacted acceptance criteria, and confidence. For confirmed requirement changes, routes to `/groom` to propose exact acceptance-criteria edits classified as retain, revise, remove, or add; waits for developer approval before updating tickets or linking/commenting. Also exposes `transition(mode)` (with `resolve_ticket()`): at close-out `/groom`, `/design`, `/build` and `/review` call it to move their ticket to the column mapped in `.claude/pai-orbit-config.md → ## Mode transitions` (written by `/setup`) — never backwards, never to Done from review, `no move` and missing-map cases reported in one line. Only these four modes move the ticket automatically; `/ux`, `/test`, `/arch` and `/domain` still offer the move and wait for confirmation. Reads board config from `.claude/pai-orbit-config.md → ## Agile Board` and team roster from `.claude/team.md`. Supports GitHub Issues, GitHub Projects v2, Linear, Jira, GitLab, and Azure DevOps.
 
 ---
 
@@ -262,9 +277,21 @@ Code simplification pass — reviews recently changed code for over-engineering,
 
 ---
 
+### `/security-scan`
+
+Whole-repository security assessment — runs an adaptive set of parallel subagents (dependencies per ecosystem with native audit plus OSV.dev cross-check, app code, CI/CD, IaC, secrets sweep; an extended tier adds auth, upload, business logic, client, data, and live DAST against an authorized target) and consolidates one severity-ranked report. Findings are CONFIRMED or PLAUSIBLE, each with `file:line`; the report also lists what passed and what was out of scope. Deep reviews add an adversarial verification wave and a mandatory self-audit. Output goes to `security-assessment/` in the target project (`FINDINGS.md` as source, rendered to HTML/PDF with Playwright). Broader than `/review security`, which checks only a branch diff (and live-checks only the routes that diff changed, on a local instance).
+
+---
+
+### `/security-scan-retest`
+
+Remediation validation — checks a dev team's fix tracker against the original assessment report, the current code, and non-destructive live re-tests on a test environment. Gives each finding a verdict (fixed — live confirmed / code only, partially fixed, still vulnerable, mitigated not resolved, inconclusive, open) backed by verbatim code quotes or live observations. Live HTTP requests are made one at a time by the orchestrator, never by subagents. Produces technical and plain-English reports, a rebuttal report if findings are disputed, and a stakeholder email (PDFs via `wkhtmltopdf`).
+
+---
+
 ## Agents
 
-Agents are spawned by modes (primarily `/build`) for parallel sub-repo work.
+Agents are spawned by modes (primarily `/build`) for parallel work across repos and code / tests / docs streams; the primary agent spawns them directly (no nesting).
 
 ### `docs-writer`
 

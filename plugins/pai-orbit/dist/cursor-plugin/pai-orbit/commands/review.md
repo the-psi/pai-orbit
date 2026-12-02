@@ -8,9 +8,9 @@ You are now in REVIEW MODE.
 This is a code review session against the project's documented architecture, conventions, and requirements.
 
 Usage:
-- `/review` — full review: architecture conformance, conventions, requirements match
-- `/review security` — security-focused pass: OWASP checklist only
-- `/review full` — both full review and security pass in sequence
+- `/review` — full review: architecture conformance, conventions, requirements match. When the diff touches a security-sensitive area (see step 3), the security pass runs automatically as well — no flag needed
+- `/review security` — security-focused pass only: checklist plus live verification of changed routes
+- `/review full` — both full review and security pass, always
 
 Switch out when:
 - Blocking findings need to be fixed → `/build` (return to REVIEW after fix)
@@ -78,6 +78,9 @@ Check each changed file against:
 - No `TODO: fix later` on security-relevant paths
 - No disabled tests or skipped assertions without a documented reason
 
+**Security trigger (automatic)**
+If the diff changes how the system authenticates or authorises, handles requests or user input, calls out to other systems, renders external data in a client, builds or deploys (CI/CD, Dockerfiles, Kubernetes, Terraform), or adds or upgrades a dependency — run the **Security pass** below **before** writing the review report in step 4, so the Summary can link its report. Say so in one line ("Diff touches auth and routes — running the security pass"). Diffs that only change docs, tests, comments or formatting never trigger it. Most backend changes will, and that is intended: the pass first filters its own checklist down to what applies (see "Select the checks"), so a small diff gets a short list.
+
 #### 4. Produce the review report
 
 Write to `<docs root>/wip/review-<branch-or-pr>-<date>.md`:
@@ -126,6 +129,7 @@ What was done particularly well — worth naming so it repeats.
 
 - If blocking findings exist: do not close the issue; note what needs fixing
 - If approved: the review doc serves as the approval record; link it in the PR description
+- **Board move:** only the final verdict moves the ticket. On approve / approve with comments — and, for `/review full`, only when the security pass has no Critical/High findings — run `/board` `transition(review)`. It moves to the mapped post-review column (e.g. Approved, Ready to merge) or does nothing if mapped `no move`; it **never moves to Done by default** — Done comes from the merge. On request changes, or any Critical/High finding, do not move; note "changes requested — not moved". `/review security` alone never transitions
 - If changes are needed and you're in a build session: before implementing fixes, confirm you are on a dedicated `fix/<slug>` branch (not directly on `main` or a release branch) — use `/git` to create one if needed. Then use `/build` to implement fixes and re-run `/review`.
 
 ---
@@ -151,9 +155,17 @@ Ask (or infer):
 
 If `docs/architecture/system.md` exists, read it to understand trust boundaries and attack surface before starting the checklist. If `docs/architecture/constraints.md` exists, flag any declared constraint relating to auth, input handling, external APIs, or data access as in-scope for this review.
 
+### Select the checks
+
+The checklist below is long, and most diffs touch only part of it. Before running anything:
+1. **Filter.** Read the diff and drop every category or item that cannot apply to it, with a one-line reason ("no uploads in this diff"). Keep the rest.
+2. **Show one short tick-list** of what is left, each item with a one-line reason it applies, for example `[ ] Authorisation — new route POST /games has no role guard`. Live verification (see below) is one of the items when it applies, naming its checks and routes.
+3. **The user ticks** what to run, or says "all". Run only the ticked items. Items the filter dropped are listed in the report under "Not applicable" with their reason, never silently omitted.
+If the user said to proceed without asking, run every item the filter kept.
+
 ### Checklist
 
-Work through each category. For each finding: report `file:line — description — severity (Critical / High / Medium / Low)`.
+Work through each ticked category. For each finding: report `file:line — description — severity (Critical / High / Medium / Low)`.
 
 **Injection**
 - [ ] All user-supplied input is parameterised or escaped before use in queries, shell commands, template rendering, or log output
@@ -165,11 +177,21 @@ Work through each category. For each finding: report `file:line — description 
 - [ ] No endpoint that should be authenticated is reachable without credentials
 - [ ] Session tokens are not logged, stored in plaintext, or returned in URLs
 - [ ] Token expiry and refresh are handled correctly
+- [ ] JWT validation config: signing-algorithm allowlist set (no `alg:none`, one key not shared across RS256/HS256), issuer and audience validated, HTTPS metadata required
+- [ ] Token lifetime in code matches what the login response, docs or tracker state (e.g. `expiresIn`)
+- [ ] Logout revokes the session; refresh tokens rotate and cannot be reused
 
 **Authorisation**
 - [ ] Every data-mutating operation checks that the authenticated user has permission for the specific resource, not just for the operation type
 - [ ] Ownership checks use the authenticated user's identity from the trusted source (session / IAP header / JWT claim) — never from user-supplied input
 - [ ] Admin-only operations are gated at the right layer
+- [ ] Every new or changed route carries an explicit role guard — POST / PUT / PATCH / DELETE especially; a route that only checks "logged in" is a finding
+- [ ] A route on one API version has the same guards as its twin on the other version (older versions often lack checks the newer one added)
+- [ ] Impersonation / act-as / proxy-user paths are restricted and audited
+
+**Business logic**
+- [ ] Money- or data-moving flows cannot skip a step, be self-approved, or be replayed / submitted twice
+- [ ] Amounts, currencies, quantities and signs are validated server-side; approval and balance checks are not racy (check-then-act without a lock or transaction)
 
 **Secrets and credentials**
 - [ ] No credentials, API keys, tokens, or passwords in code, comments, or test fixtures
@@ -181,6 +203,34 @@ Work through each category. For each finding: report `file:line — description 
 - [ ] All external input (request body, query params, headers, file uploads) is validated at the boundary
 - [ ] File uploads: type validated server-side (not just client-side); size limited; stored outside the web root
 - [ ] Error messages do not leak stack traces, internal paths, or schema details to the client
+- [ ] No mass assignment: request bodies are mapped to an explicit allowlist of fields, not spread into a model (`Object.assign(model, req.body)`, `**data`)
+- [ ] Uploads: file type checked by magic bytes with an exact match (not `contains`); size capped and streamed, not buffered whole; filename sanitised against path traversal
+- [ ] XML parsers have DTDs and external entities disabled
+
+**SSRF, deserialization and external calls**
+- [ ] Server-side fetches to a user-, tenant- or config-supplied URL use an allowlist and block internal addresses (localhost, link-local, private ranges)
+- [ ] Responses from external services are validated before use; no unsafe deserialization (`pickle`, `TypeNameHandling`, `BinaryFormatter`, `yaml.load` without a safe loader)
+
+**API hardening**
+- [ ] CORS is not a wildcard (or wildcard sub-domain) together with credentials
+- [ ] Rate limiting does not live only in one instance's memory when the service runs as several instances
+- [ ] Deprecated or debug endpoints are removed or gated
+
+**Client-side**
+- [ ] No unsanitised data in `innerHTML`, `dangerouslySetInnerHTML`, `document.write` or `eval`
+- [ ] `postMessage` handlers check the sender's origin
+- [ ] Tokens are not kept in `localStorage` / `sessionStorage` where an XSS bug could read them
+- [ ] Scripts loaded from a CDN carry integrity (SRI) hashes
+
+**Logging and audit**
+- [ ] Full request/response bodies, tokens and personal data are not written to logs or chat webhooks
+- [ ] Actions that move money or change permissions are written to an audit log
+
+**CI/CD and infrastructure as code**
+- [ ] TLS verification is not disabled in pipelines (`--insecure-skip-tls-verify`, `curl -k`, `verify=False`)
+- [ ] Pipeline secrets are not passed on a command line or echoed (use stdin or a masked variable)
+- [ ] Containers do not run as root; Kubernetes workloads set a `securityContext` and the namespace has a `NetworkPolicy`
+- [ ] Base images and CI actions are pinned to a version or digest
 
 **Dependencies**
 - [ ] No new dependency added with known high/critical CVEs (check with `pip audit`, `npm audit`, `trivy`, or equivalent)
@@ -196,6 +246,16 @@ Work through each category. For each finding: report `file:line — description 
 - [ ] Storage buckets / blobs are not publicly readable unless explicitly required
 - [ ] No internal service URLs or admin endpoints exposed publicly
 
+### Live verification of changed routes
+
+When the diff adds or changes HTTP routes, auth or role checks, offer live verification as an item in the tick-list, and follow `reference/live-verification.md`:
+1. **What it covers:** every check that can be verified on a running app (auth required, role guard, token lifetime, field exposure, verbose errors, injection differential on GET parameters, headers and CORS, debug routes). The rest of the checklist stays `source only`.
+2. **Before asking:** keep only the checks that apply; role checks need a non-admin throwaway account, otherwise they stay `source only`; ask whether the instance runs the branch under review; skip without asking if nothing can be probed.
+3. **Rules in short:** local instance only, throwaway accounts only, reads only (logging in to the throwaway account is the one allowed POST), one request at a time (about 30 in total), a harness refusal is final.
+4. **Tag** each affected finding `live-confirmed`, `live-not-reproduced` or `source only`, and fill the `Live verification:` line in the report.
+
+For a full assessment of a whole repository or a deployed environment (full-coverage dynamic testing, dependency lookups, retesting a fix tracker), use the `security-scan` and `security-scan-retest` skills — this pass only reviews the diff.
+
 ### Output format
 
 Write findings to `<docs root>/wip/security-review-<branch>-<date>.md`:
@@ -204,6 +264,8 @@ Write findings to `<docs root>/wip/security-review-<branch>-<date>.md`:
 ## Security Review: <branch or PR title>
 Date: <date>
 Reviewer: <name>
+Live verification: ran against <host> as <throwaway accounts; non-admin account: yes/no> / skipped (<reason>)
+Checks run: <ticked items>
 
 ## Summary
 Overall assessment: Clean / Findings — <N> critical, <N> high, <N> medium, <N> low.
@@ -224,6 +286,9 @@ Overall assessment: Clean / Findings — <N> critical, <N> high, <N> medium, <N>
 
 ## Clean areas
 What was checked and found acceptable (briefly — gives confidence to the reader).
+
+## Not applicable
+Checks the filter dropped, each with its one-line reason.
 
 ## Sign-off
 - [ ] All critical and high findings resolved

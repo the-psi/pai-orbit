@@ -14,6 +14,7 @@ BASE="https://raw.githubusercontent.com/${REPO}/${REF}/plugins/pai-orbit/dist/cu
 RULES=(
   ".cursor/rules/arch.mdc"
   ".cursor/rules/build.mdc"
+  ".cursor/rules/catchup.mdc"
   ".cursor/rules/data.mdc"
   ".cursor/rules/design.mdc"
   ".cursor/rules/domain.mdc"
@@ -34,6 +35,8 @@ REFERENCE=(
   "reference/architecture-decomposition.md"
   "reference/architecture-styles.md"
   "reference/docs-path-resolution.md"
+  "reference/live-verification.md"
+  "reference/security-findings.md"
 )
 
 echo "pai-orbit: installing Cursor rules from ${REPO}@${REF} ..."

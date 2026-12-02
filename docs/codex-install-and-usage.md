@@ -100,7 +100,7 @@ project-root/
 │       ├── process-map/    SKILL.md
 │       ├── simplify/       SKILL.md
 │       │
-│       ├── arch/           SKILL.md + agents/openai.yaml   # 14 mode skills — explicit only
+│       ├── arch/           SKILL.md + agents/openai.yaml   # 15 mode skills — explicit only
 │       ├── build/          SKILL.md + agents/openai.yaml   # (allow_implicit_invocation: false)
 │       ├── data/           SKILL.md + agents/openai.yaml
 │       ├── design/         SKILL.md + agents/openai.yaml
@@ -195,7 +195,7 @@ The setup skill will:
 /skills
 ```
 
-You should see all 22 skills. Seven operational (`analysis`, `board`, `data-model`, `epic`, `git`, `process-map`, `simplify`) plus 15 mode skills. The two renamed modes (`orbit-plan`, `orbit-review`) are in the list; `plan` and `review` are NOT (those would invoke Codex's built-ins).
+You should see all 23 skills. Seven operational (`analysis`, `board`, `data-model`, `epic`, `git`, `process-map`, `simplify`) plus 16 mode skills. The two renamed modes (`orbit-plan`, `orbit-review`) are in the list; `plan` and `review` are NOT (those would invoke Codex's built-ins).
 
 ---
 
@@ -232,6 +232,8 @@ Mode skills ship with `agents/openai.yaml` `allow_implicit_invocation: false`, s
 ### Multi-agent primitives
 
 Codex enables five collaboration tools by default via `features.multi_agent` (stable): `spawn_agent`, `send_input`, `resume_agent`, `wait_agent`, `close_agent`. The primary agent uses these to orchestrate subagents. Type `/agent` in the TUI to switch active agent threads.
+
+`/build` splits work into code, tests and docs streams that the primary agent spawns directly (subagents never spawn children). Codex caps open agent threads and `spawn_agent` errors at the cap instead of queueing, so the orchestrator keeps open agents within the cap, closes finished ones with `close_agent`, and holds excess tasks until a slot frees.
 
 pai-orbit ships two subagents:
 
