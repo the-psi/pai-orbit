@@ -99,15 +99,14 @@ function writeIfChanged(dest, content) {
   return true;
 }
 
-// Backups and side-files are never legitimately symlinks. If one is planted, remove the link itself
-// (not its target) so the write cannot be redirected to another file.
+// Backups and side-files are never legitimately links. Delete whatever is at the path (a symlink or
+// hard link is removed, never its target), then create the file with "wx" so the write fails instead
+// of following anything swapped in between.
 function writeSideFile(file, content) {
-  try {
-    if (fs.lstatSync(file).isSymbolicLink()) fs.unlinkSync(file);
-  } catch {
-    // Nothing there yet.
-  }
-  return writeIfChanged(file, content);
+  fs.rmSync(file, { force: true });
+  ensureDir(path.dirname(file));
+  fs.writeFileSync(file, content, { flag: 'wx' });
+  chmodExec(file);
 }
 
 // Split text into { before, block, after } around the CONFIGURE markers; null if absent.

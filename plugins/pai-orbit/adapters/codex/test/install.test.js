@@ -231,6 +231,19 @@ test('a planted symlink at a backup/side-file path is replaced, never followed',
   assert.match(fs.readFileSync(path.join(p, '.codex/hooks.json.pai-orbit-old'), 'utf8'), /mine/);
 });
 
+test('a hard link at a backup/side-file path is replaced, the other name is untouched', () => {
+  const p = configuredProject();
+  const victim = path.join(p, 'victim.txt');
+  fs.writeFileSync(victim, 'untouched');
+  fs.writeFileSync(path.join(p, 'AGENTS.md'), 'project rules');
+  fs.linkSync(victim, path.join(p, 'AGENTS.md.pai-orbit-new'));
+
+  install(p, 'update');
+
+  assert.equal(fs.readFileSync(victim, 'utf8'), 'untouched');
+  assert.notEqual(fs.readFileSync(path.join(p, 'AGENTS.md.pai-orbit-new'), 'utf8'), 'untouched');
+});
+
 test('a "## Heading" inside a code fence does not count as an existing section', () => {
   const p = configuredProject();
   const cfg = path.join(p, '.codex/pai-orbit-config.md');
