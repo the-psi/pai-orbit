@@ -32,6 +32,7 @@ Migration and preservation are the same operation: on every `update`, extract th
 - Conflict-rule: `AGENTS.md`, `README.md`.
 - Splice: `.codex/hooks/lint-python.sh`, `.codex/hooks/lint-ts.sh`.
 - Everything else: plugin-owned, overwrite.
+- Addendum (PR #99 review, 2026-12-02): `.codex/hooks.json` stays plugin-owned (overwritten), but when the existing file differs it is first saved as `hooks.json.pai-orbit-old` and listed under Backups, so user-added hook entries are never silently lost.
 - Rejected B (manifest file) and C (hash state): more machinery for a 7-file list. Revisit if the list grows.
 
 ### D3 — `AGENTS.md` / `README.md` conflicts → side-file (Option A)

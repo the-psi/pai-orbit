@@ -126,6 +126,18 @@ test('a comment mentioning the markers cannot misalign the splice', () => {
   assert.match(lintRuns(p, 'lint-python-wrapper.sh', path.join(p, 'a.py')), /a\.py/);
 });
 
+test('hooks.json is refreshed but the previous file is kept as .pai-orbit-old when it differs', () => {
+  const p = configuredProject();
+  const hj = path.join(p, '.codex/hooks.json');
+  const shipped = fs.readFileSync(hj, 'utf8');
+  fs.writeFileSync(hj, shipped + '\n/* my own hook entry */\n');
+  const out = install(p, 'update');
+  assert.equal(fs.readFileSync(hj, 'utf8'), shipped, 'release hooks.json installed');
+  assert.match(fs.readFileSync(`${hj}.pai-orbit-old`, 'utf8'), /my own hook entry/);
+  assert.match(out, /hooks\.json: replaced with the new release/);
+  assert.doesNotMatch(install(p, 'update'), /hooks\.json: replaced/, 'repeat update: nothing to back up');
+});
+
 test('missing CONFIGURE markers: new script installed, old backed up, warned', () => {
   const p = configuredProject();
   const py = path.join(p, '.codex/hooks/lint-python.sh');

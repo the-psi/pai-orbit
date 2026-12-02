@@ -251,6 +251,12 @@ function installFile(src, dest, rel, s) {
     return;
   }
 
+  // hooks.json is plugin-owned but users may add their own entries: keep the old file if it differs.
+  if (exists && rel === '.codex/hooks.json' && Buffer.compare(fs.readFileSync(dest), srcBuf) !== 0) {
+    writeIfChanged(`${dest}.pai-orbit-old`, fs.readFileSync(dest));
+    s.backups.push(`${rel}: replaced with the new release — your previous file saved as ${rel}.pai-orbit-old; copy over any hook entries you added`);
+  }
+
   const changed = writeIfChanged(dest, srcBuf);
   if (changed && isHook) s.hooksChanged.push(rel);
 }
