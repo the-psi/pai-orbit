@@ -231,6 +231,19 @@ test('a planted symlink at a backup/side-file path is replaced, never followed',
   assert.match(fs.readFileSync(path.join(p, '.codex/hooks.json.pai-orbit-old'), 'utf8'), /mine/);
 });
 
+test('a second update keeps the first update\'s backup and writes the next one as .1', () => {
+  const p = configuredProject();
+  const hj = path.join(p, '.codex/hooks.json');
+  fs.appendFileSync(hj, '\n/* my first entry */\n');
+  install(p, 'update');
+  fs.writeFileSync(hj, 'release-N plus changes\n');
+  const out = install(p, 'update');
+
+  assert.match(fs.readFileSync(`${hj}.pai-orbit-old`, 'utf8'), /my first entry/, 'first backup survives');
+  assert.match(fs.readFileSync(`${hj}.pai-orbit-old.1`, 'utf8'), /release-N plus changes/);
+  assert.match(out, /hooks\.json\.pai-orbit-old\.1/);
+});
+
 test('a hard link at a backup/side-file path is replaced, the other name is untouched', () => {
   const p = configuredProject();
   const victim = path.join(p, 'victim.txt');

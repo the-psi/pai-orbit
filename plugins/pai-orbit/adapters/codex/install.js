@@ -109,6 +109,26 @@ function writeSideFile(file, content) {
   chmodExec(file);
 }
 
+// Keep earlier backups: an existing, different regular file is never overwritten, the new backup goes
+// to the next free `<file>.1`, `.2`, ... An identical one is reused. Returns the path written.
+function writeBackup(file, content) {
+  const buf = Buffer.from(content);
+  let target = file;
+  for (let n = 1; ; n++) {
+    let st = null;
+    try {
+      st = fs.lstatSync(target);
+    } catch {
+      // Nothing there yet.
+    }
+    if (!st || !st.isFile()) break; // absent, or a planted link: writeSideFile replaces it
+    if (Buffer.compare(fs.readFileSync(target), buf) === 0) return target;
+    target = `${file}.${n}`;
+  }
+  writeSideFile(target, buf);
+  return target;
+}
+
 // Split text into { before, block, after } around the CONFIGURE markers; null if absent.
 function splitConfigure(text) {
   const s = text.search(CONFIGURE_START);
@@ -252,13 +272,13 @@ function installFile(src, dest, rel, s) {
     const n = splitConfigure(tpl);
     let next = tpl;
     if (!o || !n) {
-      writeSideFile(`${dest}.pai-orbit-old`, old);
-      s.backups.push(`${rel}: CONFIGURE markers missing — new script installed, old saved as ${rel}.pai-orbit-old; re-add your repo paths`);
+      const saved = rel + writeBackup(`${dest}.pai-orbit-old`, old).slice(dest.length);
+      s.backups.push(`${rel}: CONFIGURE markers missing — new script installed, old saved as ${saved}; re-add your repo paths`);
     } else {
       next = n.before + o.block + n.after;
       if (o.before !== n.before || o.after !== n.after) {
-        writeSideFile(`${dest}.pai-orbit-old`, old);
-        s.backups.push(`${rel}: differs outside the CONFIGURE block — old script saved as ${rel}.pai-orbit-old`);
+        const saved = rel + writeBackup(`${dest}.pai-orbit-old`, old).slice(dest.length);
+        s.backups.push(`${rel}: differs outside the CONFIGURE block — old script saved as ${saved}`);
       }
     }
     if (writeIfChanged(dest, next)) {
@@ -270,8 +290,8 @@ function installFile(src, dest, rel, s) {
 
   // hooks.json is plugin-owned but users may add their own entries: keep the old file if it differs.
   if (exists && rel === '.codex/hooks.json' && Buffer.compare(fs.readFileSync(dest), srcBuf) !== 0) {
-    writeSideFile(`${dest}.pai-orbit-old`, fs.readFileSync(dest));
-    s.backups.push(`${rel}: replaced with the new release — your previous file saved as ${rel}.pai-orbit-old; copy over any hook entries you added`);
+    const saved = rel + writeBackup(`${dest}.pai-orbit-old`, fs.readFileSync(dest)).slice(dest.length);
+    s.backups.push(`${rel}: replaced with the new release — your previous file saved as ${saved}; copy over any hook entries you added`);
   }
 
   const changed = writeIfChanged(dest, srcBuf);
