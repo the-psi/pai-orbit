@@ -5,10 +5,6 @@
 
 The steps above are the tool-agnostic setup. Codex CLI has a few extra one-time knobs to turn on. Run through these after the core setup completes.
 
-### 0. Re-run safety (read first)
-
-`$setup` may be run on a project that is already configured (for example after `update codex`). Before asking anything, read the existing `.codex/pai-orbit-config.md`, `.codex/team.md`, and the `repo=` blocks inside `.codex/hooks/lint-python.sh` and `.codex/hooks/lint-ts.sh`. Ask only about fields that are empty or still placeholders (`{{...}}`, `repo=""`). **Never overwrite a value that is already configured** — show it and keep it unless the user explicitly asks to change it.
-
 ### 1. Trust the hooks
 
 Codex requires explicit trust for every hook script before it fires. Run:

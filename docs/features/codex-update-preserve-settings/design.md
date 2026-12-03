@@ -54,7 +54,7 @@ Migration and preservation are the same operation: on every `update`, extract th
 - Existing values are never modified. Uses Node stdlib line matching, no TOML parser.
 - Rejected B (side-file only; fails AC-6) and C (full key-level merge; needs a parser dependency).
 
-### D6 — `$setup` re-run safety → guard in Codex `setup-append.md` (Option A)
+### D6 — `$setup` re-run safety → guard in a Codex-only fragment `setup-rerun-guard.md`, inserted before Step 1 by the Codex `build.sh` (Option A; moved from `setup-append.md` after review: the append came after Step 3)
 - Add a step 0: read existing `.codex/pai-orbit-config.md`, `team.md`, and lint `repo=` blocks first; ask only about empty/placeholder fields; never overwrite configured values.
 - Prompt text, not code, so AC-9 cannot be fully tested deterministically: automated check that the guard text ships, plus one manual verification (open question).
 - Also update setup-append §3: the lint block is now preserved across updates.

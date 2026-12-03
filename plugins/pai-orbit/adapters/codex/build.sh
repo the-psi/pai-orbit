@@ -287,6 +287,9 @@ for mode_file in "$CORE_DIR"/modes/*.md; do
 done
 
 # Append Codex-specific fragments to setup and suggest-skills skills.
+# Re-run guard goes BEFORE Step 1 so the agent reads it before it asks or generates anything.
+setup_skill="$DIST_DIR/.agents/skills/setup/SKILL.md"
+awk -v guard="$ADAPTER_DIR/setup-rerun-guard.md" '/^## Step 1 — Discover/ && !done { while ((getline line < guard) > 0) print line; done=1 } { print }' "$setup_skill" > "$setup_skill.tmp" && mv "$setup_skill.tmp" "$setup_skill"
 cat "$ADAPTER_DIR/setup-append.md"          >> "$DIST_DIR/.agents/skills/setup/SKILL.md"
 cat "$ADAPTER_DIR/suggest-skills-append.md" >> "$DIST_DIR/.agents/skills/suggest-skills/SKILL.md"
 

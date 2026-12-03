@@ -186,9 +186,11 @@ test('summary lists categories; re-trust only when a hook changed (AC-8, AC-12)'
   assert.match(out, /bash-guard\.sh/);
 });
 
-test('setup-append ships the re-run guard (AC-9, text check only)', () => {
-  const guard = fs.readFileSync(path.resolve(__dirname, '..', 'setup-append.md'), 'utf8');
-  assert.match(guard, /never overwrite/i);
+test('the built $setup skill tells the agent not to overwrite configured values, before Step 1 (AC-9, text check only)', () => {
+  const skill = fs.readFileSync(path.resolve(__dirname, '..', '..', '..', 'dist/codex/.agents/skills/setup/SKILL.md'), 'utf8');
+  const guard = skill.search(/never overwrite/i);
+  assert.ok(guard > -1, 'guard text present');
+  assert.ok(guard < skill.indexOf('## Step 1'), 'guard comes before Step 1');
 });
 
 test('weak security settings are warned about, never changed; safe/missing/commented stay quiet (D9)', () => {
@@ -213,14 +215,19 @@ test('weak security settings are warned about, never changed; safe/missing/comme
   assert.doesNotMatch(install(quiet, 'update'), /Security warnings/, 'missing key, comment, and keys inside a [table] are quiet');
 });
 
-test('a planted symlink at a backup/side-file path is replaced, never followed', () => {
+test('a planted symlink at a backup/side-file path is replaced, never followed', (t) => {
   const p = configuredProject();
   const victim = path.join(tmp(), 'victim.txt');
   fs.writeFileSync(victim, 'untouched');
   fs.writeFileSync(path.join(p, 'AGENTS.md'), 'project rules');
   fs.appendFileSync(path.join(p, '.codex/hooks.json'), '\n/* mine */\n');
-  fs.symlinkSync(victim, path.join(p, '.codex/hooks.json.pai-orbit-old'));
-  fs.symlinkSync(victim, path.join(p, 'AGENTS.md.pai-orbit-new'));
+  try {
+    fs.symlinkSync(victim, path.join(p, '.codex/hooks.json.pai-orbit-old'));
+    fs.symlinkSync(victim, path.join(p, 'AGENTS.md.pai-orbit-new'));
+  } catch (e) {
+    if (e.code === 'EPERM') return t.skip('creating symlinks needs extra rights on this OS (Windows)');
+    throw e;
+  }
 
   install(p, 'update');
 
