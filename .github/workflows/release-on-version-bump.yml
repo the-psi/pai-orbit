@@ -132,6 +132,14 @@ jobs:
           git fetch origin main
           git reset --hard origin/main
 
+          # A rerun for an older version must not repoint the marketplace at an
+          # older zip once main has moved on to a newer version.
+          MAIN_VERSION=$(node -p 'require("./package.json").version')
+          if [ "$MAIN_VERSION" != "$VERSION" ]; then
+            echo "main is at ${MAIN_VERSION}, not ${VERSION}; leaving marketplace.json alone."
+            exit 0
+          fi
+
           URL="$URL" SHA="$SHA" node -e '
             const fs = require("fs");
             const f = ".claude-plugin/marketplace.json";

@@ -7,6 +7,12 @@
 ADR: [docs/decisions/2026-11-05-install-tracking-via-release-assets.md](../decisions/2026-11-05-install-tracking-via-release-assets.md).
 **Owner:** pai-orbit team
 
+> **Superseded in part (2026-12-04).** After review, the installers no longer install the release
+> files: Codex and Copilot always copy the bundled `dist/` and make one count-only request to the
+> release asset ("option B"), and the release ships as 1.16.0 (1.15.x went to other work). Text below
+> about unpacking release assets, a tar reader, a fallback to bundled files, or pins getting release
+> files describes the earlier design. The ADR is the current source of truth.
+
 ---
 
 ## Outcome of testing (2026-11-05): what changed from the plan below
