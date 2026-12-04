@@ -37,6 +37,8 @@ npx github:the-psi/pai-orbit init copilot
 
 The CLI drops pai-orbit files into the project (`.github/copilot-instructions.md`, `.github/prompts/`, `.github/instructions/`, `.husky/pre-commit.template`, `.pre-commit-config.yaml.template`) — no questions asked. Auto-activates `.husky/pre-commit` if the project has `.git/`.
 
+The files always come from the copy npx already fetched (the bundled `dist/copilot/`), including for a pinned branch, tag or SHA. The CLI also makes one request for the `pai-orbit-copilot.tar.gz` asset of the matching GitHub Release (`v<version>`) on this repo, so GitHub counts the download (installs + updates), which is how pai-orbit tracks downloads per coding agent. The response is discarded: nothing from it is written to disk or installed, and no data from you or your project is sent (GitHub sees the request itself, like any download). The request is waited for at most ~3 s at the end; if it fails or times out the install is unaffected. Set `PAI_ORBIT_OFFLINE=1` to skip the request.
+
 Then `/setup` in Copilot Chat runs the **11-question interview agentically** — Copilot Business reads project files, asks questions, runs shell commands (`glab api`, `gh project field-list`) for live board column discovery, and proposes file edits (`.copilot/pai-orbit-config.md`, `.copilot/team.md`, `AGENTS.md`, `docs/architecture/*.md`) which you accept.
 
 ### Copilot Free
