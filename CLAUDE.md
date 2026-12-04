@@ -196,7 +196,7 @@ git clone https://github.com/the-psi/pai-orbit
 /plugin install pai-orbit@the-psi
 ```
 
-Until the first release, `marketplace.json` points at `plugins/pai-orbit/dist/claude-code/` (the committed build output); after that, the release workflow rewrites it to the release zip (`archive` source with url + sha256). To rebuild it after editing `core/`, run `bash plugins/pai-orbit/build.sh`.
+Until the first release, `marketplace.json` points at `plugins/pai-orbit/dist/claude-code/` (the committed build output); after that, the release workflow rewrites it to the release zip (`archive` source with url + sha256). Once it points at the zip, `/plugin marketplace add /absolute/path/to/pai-orbit` installs the last released zip, not your checkout, so to try local `core/` edits in Claude Code load the built folder directly (for example `claude --plugin-dir plugins/pai-orbit/dist/claude-code`). To rebuild it after editing `core/`, run `bash plugins/pai-orbit/build.sh`.
 
 Then run `/setup` in your target project to generate all config and scaffold files.
 
