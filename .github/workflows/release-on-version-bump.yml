@@ -2,9 +2,9 @@ name: release-on-version-bump
 
 # Creates GitHub Release v<version> whenever package.json's version changes on
 # main, with one asset per coding agent. GitHub counts downloads per asset,
-# which is how installs are tracked per agent:
-#   pai-orbit-codex.tar.gz        ← npx … init|update codex
-#   pai-orbit-copilot.tar.gz      ← npx … init|update copilot
+# which is how downloads (installs + updates) are tracked per agent:
+#   pai-orbit-codex.tar.gz        ← one count request from npx … init|update codex
+#   pai-orbit-copilot.tar.gz      ← one count request from npx … init|update copilot
 #   pai-orbit-claude-code.zip     ← Claude Code marketplace `archive` source
 # Then points .claude-plugin/marketplace.json at the new zip (url + sha256).
 
@@ -23,6 +23,8 @@ concurrency:
 
 jobs:
   release:
+    # workflow_dispatch from another ref must not create releases or push to main.
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -38,13 +40,13 @@ jobs:
           fi
           echo "version=$pkg" >> "$GITHUB_OUTPUT"
 
-      - name: Skip if release already exists
+      - name: Check whether the release already exists
         id: check
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           if gh release view "v${{ steps.v.outputs.version }}" >/dev/null 2>&1; then
-            echo "Release v${{ steps.v.outputs.version }} already exists — nothing to do."
+            echo "Release v${{ steps.v.outputs.version }} already exists — not rebuilding."
             echo "exists=true" >> "$GITHUB_OUTPUT"
           fi
 
@@ -94,24 +96,47 @@ jobs:
             --notes-file release-notes.md \
             --generate-notes
 
-      # Only after the assets are uploaded, so marketplace.json never points at a
-      # zip that doesn't exist yet.
-      - name: Point Claude Code marketplace at the new zip
-        if: steps.check.outputs.exists != 'true'
+      # Runs on every push/dispatch from main, not only when a release was just
+      # created, so a failed or rejected earlier push is repaired on a rerun.
+      # Only after the assets exist, so marketplace.json never points at a zip
+      # that doesn't exist yet.
+      - name: Point Claude Code marketplace at this version's zip
         env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.v.outputs.version }}
+          EXISTS: ${{ steps.check.outputs.exists }}
+          BUILT_SHA: ${{ steps.assets.outputs.sha256 }}
           URL: https://github.com/${{ github.repository }}/releases/download/v${{ steps.v.outputs.version }}/pai-orbit-claude-code.zip
-          SHA: ${{ steps.assets.outputs.sha256 }}
         run: |
-          node -e '
+          if [ "$EXISTS" = "true" ]; then
+            # Release already exists: do not rebuild. Take the sha from the
+            # published asset itself.
+            gh release download "v${VERSION}" --pattern pai-orbit-claude-code.zip --dir "$RUNNER_TEMP"
+            SHA=$(sha256sum "$RUNNER_TEMP/pai-orbit-claude-code.zip" | cut -d' ' -f1)
+          else
+            SHA="$BUILT_SHA"
+          fi
+          if [ -z "$SHA" ]; then
+            echo "::error::Empty sha256 for pai-orbit-claude-code.zip; refusing to write marketplace.json"
+            exit 1
+          fi
+
+          # Start from the latest main so the push is not rejected as non-fast-forward.
+          git fetch origin main
+          git reset --hard origin/main
+
+          URL="$URL" SHA="$SHA" node -e '
             const fs = require("fs");
             const f = ".claude-plugin/marketplace.json";
             const m = JSON.parse(fs.readFileSync(f, "utf8"));
             const p = m.plugins.find((x) => x.name === "pai-orbit");
+            if (p.source && p.source.url === process.env.URL && p.source.sha256 === process.env.SHA) process.exit(0);
             p.source = { source: "archive", url: process.env.URL, sha256: process.env.SHA };
             fs.writeFileSync(f, JSON.stringify(m, null, 2) + "\n");
           '
-          git diff --quiet && { echo "marketplace.json already up to date"; exit 0; }
+          git diff --quiet && { echo "marketplace.json already points at v${VERSION}"; exit 0; }
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -am "chore: point marketplace at v${{ steps.v.outputs.version }} claude-code zip"
+          git commit -am "chore: point marketplace at v${VERSION} claude-code zip"
+          git pull --rebase origin main
           git push origin HEAD:main
