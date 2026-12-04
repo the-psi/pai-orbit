@@ -81,7 +81,7 @@ user on Claude Code < 2.1.224 (released 2026-08-07), and they get a clear messag
 
 - Codex / Copilot: `npx --yes github:chetansharmapsi/pai-orbit-install-test init|update codex|copilot`
   in empty throwaway folders under the session scratchpad.
-- T2: `PAI_ORBIT_RELEASE_BASE=https://unreachable.invalid npx … init codex`.
+- T2 (pre-change; `PAI_ORBIT_RELEASE_BASE` no longer exists): `PAI_ORBIT_RELEASE_BASE=https://unreachable.invalid npx … init codex`.
 - Claude Code: isolated config `CLAUDE_CONFIG_DIR=D:/cc-t5`, so the real Claude Code setup was not touched:
   `claude plugin marketplace add https://github.com/chetansharmapsi/pai-orbit-install-test.git`,
   `claude plugin install pai-orbit@pai-orbit-install-test`, then version bump +
