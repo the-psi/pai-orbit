@@ -35,6 +35,9 @@ Bring the secrets-and-keys security guidelines of issue #67 into pai-orbit so th
 
 12. REQ-12 (Scenario 4): Plain `/review` runs the security pass automatically when the diff adds or changes secrets or credentials, in addition to the existing triggers.
 
+## Non-functional requirements
+None. Considered; this change adds checklist wording and has no performance, availability or similar quality requirement of its own.
+
 ## Context
 - `/review` reads `git diff main...<branch>` only; whole-repo and live concerns belong to `security-scan` (ADR 2026-11-27-review-runs-security-pass-and-live-checks-changed-routes).
 - `security-scan` already covers OIDC federation, static cloud keys, secret scanners (gitleaks, trufflehog), OSV / native dependency audits, history and rotation guidance, and audit logging. `/review` lacks most of these.
