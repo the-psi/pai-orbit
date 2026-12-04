@@ -105,10 +105,6 @@ async function runInstall(target, { overwrite }) {
   }
 
   assertDistPresent();
-  // One request to this repo's GitHub release so the download is counted. The
-  // bundled files below are always what gets installed. Skipped with
-  // PAI_ORBIT_OFFLINE=1; never affects the install result.
-  const countRequest = startDownloadCount('codex');
 
   const cwd = process.cwd();
   const entries = fs.readdirSync(DIST_DIR);
@@ -138,6 +134,12 @@ async function runInstall(target, { overwrite }) {
       process.exit(1);
     }
   }
+
+  // One request to this repo's GitHub release so the download is counted. Started
+  // only once the install is going ahead (after the conflict check), so a refused
+  // `init codex` is not counted. The bundled files below are always what gets
+  // installed. Skipped with PAI_ORBIT_OFFLINE=1; never affects the install result.
+  const countRequest = startDownloadCount('codex');
 
   console.log(`pai-orbit (Codex v${VERSION}): installing into ${cwd} ...\n`);
 
