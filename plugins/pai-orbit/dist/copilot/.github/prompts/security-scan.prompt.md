@@ -839,6 +839,7 @@ Supply-chain integrity
 - Self-hosted/persistent runners: state reuse between jobs, network reach into private
   networks, no ephemeral isolation.
 - Missing artifact signing/attestation where the pipeline publishes packages or images.
+- No secret-detection or dependency-vulnerability scanning step in CI or pre-commit config (e.g. gitleaks, trufflehog, `npm audit`, `pip audit`, OSV, Dependabot) — report the absence as a finding, not just as a passing note.
 
 Container build
 - Secrets in `ARG`/`ENV` or in any intermediate layer — they persist in image history even if
@@ -1352,7 +1353,7 @@ treat that file as the single source of truth for report shape and do not re-der
    / `DtdProcessing` on each XML sink, `ReadAsAsync<T>` on external responses.
 7. **API-security specifics** — rate limiting that is per-instance `MemoryCache` (bypassable across
    horizontally-scaled tasks), mass-assignment / over-posting via model binding, CORS with
-   wildcard-subdomain + credentials, verbose errors, still-live deprecated endpoints.
+   wildcard-subdomain + credentials, verbose errors, still-live deprecated endpoints, public or unauthenticated endpoints with no gateway, WAF or throttling evidence (mark NEEDS-DYNAMIC when the control may sit outside the repo).
 8. **Dynamic testing (DAST)** — authenticated active scanning and manual injection/BOLA/BFLA probing
    with **two tenant accounts**; confirm the SAST-found injection sinks at runtime.
 9. **Logging, monitoring & fraud detection** — for a money-mover the audit trail is a control:
@@ -1376,7 +1377,7 @@ treat that file as the single source of truth for report shape and do not re-der
     chain into a materially worse outcome together (e.g. a pre-auth authentication bypass chained
     into an authorization-bypass IDOR chained into a state-changing money-movement endpoint).
 14. **Transitive dependencies** — the graph the native tool couldn't restore (toolchain mismatch);
-    re-run on a matching SDK.
+    re-run on a matching SDK. Also report the absence of a CI / pre-commit secret-detection and dependency-vulnerability scanning gate as a finding.
 15. **Compliance mapping** — PCI-DSS (money movement), SOC 2, ISO 27001, GDPR/PII: what the
     assessment does and does not evidence (e.g. no ASV scan, no segmentation test).
 

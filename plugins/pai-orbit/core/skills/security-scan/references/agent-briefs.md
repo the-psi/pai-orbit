@@ -86,6 +86,7 @@ Supply-chain integrity
 - Self-hosted/persistent runners: state reuse between jobs, network reach into private
   networks, no ephemeral isolation.
 - Missing artifact signing/attestation where the pipeline publishes packages or images.
+- No secret-detection or dependency-vulnerability scanning step in CI or pre-commit config (e.g. gitleaks, trufflehog, `npm audit`, `pip audit`, OSV, Dependabot) — report the absence as a finding, not just as a passing note.
 
 Container build
 - Secrets in `ARG`/`ENV` or in any intermediate layer — they persist in image history even if
