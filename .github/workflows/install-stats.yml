@@ -121,6 +121,8 @@ jobs:
           cl = cl_txt.splitlines() or ["date,clones,unique_cloners,ci_clones,est_install_clones"]
           try:
               tr = api(f"repos/{R}/traffic/clones?per=day", token=os.environ["TRAFFIC_TOKEN"])
+              if tr is None:
+                  raise RuntimeError("traffic/clones returned 404 (token cannot read traffic)")
               have = {l.split(",")[0] for l in cl[1:]}
               new = []
               for c in tr["clones"]:

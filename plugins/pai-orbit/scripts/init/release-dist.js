@@ -9,8 +9,9 @@
 // body is drained and discarded: nothing is written to disk or installed.
 //
 // The request starts at the beginning of the install, runs alongside the file
-// copy, and is awaited (capped at ~3 s overall) just before the installer
-// exits. Any error or timeout is silent apart from an optional one-line note;
+// copy, and is awaited just before the installer exits, for at most ~3 s
+// after the install work is done. A failure prints one line (nothing for a
+// 404, i.e. no release for this version yet); a timeout prints one line;
 // it never fails the install. PAI_ORBIT_OFFLINE=1 skips the request.
 //
 // Node built-ins only.
