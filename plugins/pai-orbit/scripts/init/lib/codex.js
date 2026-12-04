@@ -20,7 +20,7 @@ module.exports = {
     if (ctx.subcommand === 'migrate') {
       process.stderr.write(
         'pai-orbit: `migrate codex` is not supported — the Codex adapter has no legacy layout to migrate from.\n' +
-          'Use `init codex` for a first install or `update codex` to overwrite existing files.\n',
+          'Use `init codex` for a first install or `update codex` to refresh plugin files while keeping your settings.\n',
       );
       process.exit(2);
     }

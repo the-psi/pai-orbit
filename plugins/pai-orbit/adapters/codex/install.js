@@ -9,7 +9,9 @@
 //                                 dist entry already exists in the target
 //                                 project (protects hand-written AGENTS.md,
 //                                 README.md, pre-existing .codex/ config).
-//   pai-orbit update codex        re-install, overwriting existing files
+//   pai-orbit update codex        upgrade plugin-owned files; keeps project settings
+//                                 (config, team, config.toml, lint repo= blocks);
+//                                 AGENTS.md/README.md conflicts go to *.pai-orbit-new
 //   pai-orbit --help              usage
 //   pai-orbit --version           print version
 //
@@ -49,7 +51,8 @@ Usage:
   npx github:the-psi/pai-orbit init codex          First-run install; aborts if any top-level
                                                    dist entry (AGENTS.md, .agents/, .codex/, etc.)
                                                    already exists in the target project.
-  npx github:the-psi/pai-orbit update codex        Re-install, overwriting existing files.
+  npx github:the-psi/pai-orbit update codex        Upgrade plugin files; keeps your config, team, lint
+                                                   paths, AGENTS.md and README.md (conflicts reported).
   npx github:the-psi/pai-orbit --help              Show this help.
   npx github:the-psi/pai-orbit --version           Print version.
 
@@ -67,26 +70,249 @@ function ensureDir(dir) {
   fs.mkdirSync(dir, { recursive: true });
 }
 
-function copyRecursive(src, dest) {
-  const stat = fs.statSync(src);
-  if (stat.isDirectory()) {
-    ensureDir(dest);
-    for (const entry of fs.readdirSync(src)) {
-      copyRecursive(path.join(src, entry), path.join(dest, entry));
+// ── Ownership rules (ADR 2026-11-24-codex-update-preserve-project-settings) ──
+// Any new project-owned file shipped in dist/codex/ MUST be added here, or
+// `update codex` will overwrite it.
+const KEEP_AND_APPEND = new Set(['.codex/pai-orbit-config.md', '.codex/team.md', '.codex/config.toml']);
+const CONFLICT_SIDE_FILE = new Set(['AGENTS.md', 'README.md']);
+const SPLICE_CONFIGURE = new Set(['.codex/hooks/lint-python.sh', '.codex/hooks/lint-ts.sh']);
+
+// Markers must sit at the start of a line, so a comment that merely mentions them cannot misalign the splice.
+const CONFIGURE_START = /^# --- CONFIGURE.*$/m;
+const CONFIGURE_END = /^# --- END CONFIGURE ---$/m;
+
+function chmodExec(file) {
+  if (!file.endsWith('.sh')) return;
+  try {
+    fs.chmodSync(file, fs.statSync(file).mode | 0o111);
+  } catch {
+    // Ignore chmod failures (Windows).
+  }
+}
+
+// Write only when bytes differ. Returns true if the file was created or changed.
+function writeIfChanged(dest, content) {
+  const buf = Buffer.isBuffer(content) ? content : Buffer.from(content);
+  if (fs.existsSync(dest) && Buffer.compare(fs.readFileSync(dest), buf) === 0) return false;
+  ensureDir(path.dirname(dest));
+  fs.writeFileSync(dest, buf);
+  chmodExec(dest);
+  return true;
+}
+
+// Backups and side-files are never legitimately links. Delete whatever is at the path (a symlink or
+// hard link is removed, never its target), then create the file with "wx" so the write fails instead
+// of following anything swapped in between.
+function writeSideFile(file, content) {
+  fs.rmSync(file, { force: true });
+  ensureDir(path.dirname(file));
+  fs.writeFileSync(file, content, { flag: 'wx' });
+  chmodExec(file);
+}
+
+// Keep earlier backups: an existing, different regular file is never overwritten, the new backup goes
+// to the next free `<file>.1`, `.2`, ... An identical one is reused. Returns the path written.
+function writeBackup(file, content) {
+  const buf = Buffer.from(content);
+  let target = file;
+  for (let n = 1; ; n++) {
+    let st = null;
+    try {
+      st = fs.lstatSync(target);
+    } catch {
+      // Nothing there yet.
     }
-  } else {
-    ensureDir(path.dirname(dest));
-    fs.copyFileSync(src, dest);
-    // Preserve exec bit on shell scripts. No-op on Windows.
-    if (dest.endsWith('.sh')) {
-      try {
-        const mode = fs.statSync(dest).mode;
-        fs.chmodSync(dest, mode | 0o111);
-      } catch {
-        // Ignore chmod failures (Windows).
-      }
+    if (!st || !st.isFile()) break; // absent, or a planted link: writeSideFile replaces it
+    if (Buffer.compare(fs.readFileSync(target), buf) === 0) return target;
+    target = `${file}.${n}`;
+  }
+  writeSideFile(target, buf);
+  return target;
+}
+
+// Split text into { before, block, after } around the CONFIGURE markers; null if absent.
+function splitConfigure(text) {
+  const s = text.search(CONFIGURE_START);
+  const endMatch = CONFIGURE_END.exec(text);
+  if (s === -1 || !endMatch || endMatch.index < s) return null;
+  const end = endMatch.index + endMatch[0].length;
+  return { before: text.slice(0, s), block: text.slice(s, end), after: text.slice(end) };
+}
+
+// Markdown: append "## Section" blocks present in the template but absent in the user's file.
+function appendMissingSections(userText, tplText) {
+  const parts = tplText.split(/^(?=## )/m).filter((p) => p.startsWith('## '));
+  const have = new Set();
+  let fenced = false;
+  for (const l of userText.split('\n')) {
+    if (/^\s*```/.test(l)) fenced = !fenced;
+    else if (!fenced && l.startsWith('## ')) have.add(l.trim());
+  }
+  const added = [];
+  let out = userText;
+  for (const p of parts) {
+    const heading = p.split('\n')[0].trim();
+    if (have.has(heading)) continue;
+    out = out.replace(/\n*$/, '\n\n') + '<!-- Added by `update codex`: fill this section in. -->\n' + p.replace(/\n*$/, '\n');
+    added.push(heading);
+  }
+  return { text: out, added };
+}
+
+// TOML: append [tables] missing from the user's file; report new keys inside existing tables.
+// ponytail: [[array tables]] are not recognised; their keys count under the previous table (only skews the
+// "new key available" note). The shipped template has none; handle them if it ever does.
+function parseToml(text) {
+  const tables = new Map([['', { keys: new Set(), text: '' }]]);
+  let cur = '';
+  for (const line of text.split('\n')) {
+    const t = line.match(/^\[([^\]]+)\]\s*$/);
+    if (t) {
+      cur = t[1].trim();
+      tables.set(cur, { keys: new Set(), text: '' });
+    }
+    const k = line.match(/^([A-Za-z0-9_.-]+)\s*=/);
+    if (k) tables.get(cur).keys.add(k[1]);
+    tables.get(cur).text += line + '\n';
+  }
+  return tables;
+}
+
+function mergeToml(userText, tplText) {
+  const user = parseToml(userText);
+  const added = [];
+  const newKeys = [];
+  let out = userText;
+  for (const [name, tpl] of parseToml(tplText)) {
+    if (!user.has(name)) {
+      out = out.replace(/\n*$/, '\n\n') + tpl.text.replace(/\n*$/, '\n');
+      added.push(`[${name}]`);
+    } else {
+      for (const k of tpl.keys) if (!user.get(name).keys.has(k)) newKeys.push(`${name ? `[${name}] ` : ''}${k}`);
     }
   }
+  return { text: out, added, newKeys };
+}
+
+// Count lines present in one text but not the other (multiset, order-insensitive).
+function lineDiffCounts(mine, theirs) {
+  const bag = new Map();
+  for (const l of mine.split('\n')) bag.set(l, (bag.get(l) || 0) + 1);
+  let added = 0;
+  for (const l of theirs.split('\n')) {
+    if (bag.get(l) > 0) bag.set(l, bag.get(l) - 1);
+    else added += 1;
+  }
+  let removed = 0;
+  for (const n of bag.values()) removed += n;
+  return { removed, added };
+}
+
+// D9: weak security values the user already has. Top-level keys only, comments ignored, no TOML parser.
+const WEAK_SETTINGS = {
+  approval_policy: ['never', 'Codex runs commands without asking. pai-orbit default: "on-request".'],
+  sandbox_mode: ['danger-full-access', 'no sandbox. pai-orbit default: "workspace-write"; use only inside an already-sandboxed CI environment.'],
+};
+
+function weakSecuritySettings(tomlText) {
+  const out = [];
+  for (const line of tomlText.split('\n')) {
+    if (/^\[/.test(line)) break; // top-level keys end at the first [table]
+    const m = line.match(/^(approval_policy|sandbox_mode)\s*=\s*"([^"]*)"\s*(#.*)?$/);
+    if (m && WEAK_SETTINGS[m[1]][0] === m[2]) out.push(`${m[1]} = "${m[2]}" — ${WEAK_SETTINGS[m[1]][1]}`);
+  }
+  return out;
+}
+
+function newSummary() {
+  return { preserved: [], security: [], added: [], migrated: [], conflicts: [], backups: [], warnings: [], hooksChanged: [], files: 0 };
+}
+
+// Install one dist file into the project according to its ownership class.
+function installFile(src, dest, rel, s) {
+  s.files += 1;
+  const exists = fs.existsSync(dest);
+  const isHook = rel.startsWith('.codex/hooks/') || rel === '.codex/hooks.json';
+  const srcBuf = fs.readFileSync(src);
+
+  if (exists && KEEP_AND_APPEND.has(rel)) {
+    const user = fs.readFileSync(dest, 'utf8');
+    const tpl = srcBuf.toString('utf8');
+    let merged;
+    if (rel.endsWith('.toml')) {
+      const m = mergeToml(user, tpl);
+      merged = m;
+      for (const k of m.newKeys) s.warnings.push(`${rel}: new key available: ${k}`);
+      for (const w of weakSecuritySettings(m.text)) s.security.push(`${rel}: ${w}`);
+    } else {
+      merged = appendMissingSections(user, tpl);
+    }
+    if (merged.added.length) {
+      fs.writeFileSync(dest, merged.text);
+      for (const a of merged.added) s.added.push(`${rel}: ${a}`);
+    }
+    s.preserved.push(rel);
+    return;
+  }
+
+  if (exists && CONFLICT_SIDE_FILE.has(rel)) {
+    if (Buffer.compare(fs.readFileSync(dest), srcBuf) === 0) return;
+    writeSideFile(`${dest}.pai-orbit-new`, srcBuf);
+    const { removed, added } = lineDiffCounts(fs.readFileSync(dest, 'utf8'), srcBuf.toString('utf8'));
+    s.conflicts.push(
+      `${rel} differs from the new release (${removed} of your lines not in the release, ${added} release lines not in yours) — ` +
+        `yours kept, new version at ${rel}.pai-orbit-new; compare with: diff ${rel} ${rel}.pai-orbit-new`
+    );
+    return;
+  }
+
+  if (exists && SPLICE_CONFIGURE.has(rel)) {
+    const old = fs.readFileSync(dest, 'utf8');
+    const tpl = srcBuf.toString('utf8');
+    const o = splitConfigure(old);
+    const n = splitConfigure(tpl);
+    let next = tpl;
+    if (!o || !n) {
+      const saved = rel + writeBackup(`${dest}.pai-orbit-old`, old).slice(dest.length);
+      s.backups.push(`${rel}: CONFIGURE markers missing — new script installed, old saved as ${saved}; re-add your repo paths`);
+    } else {
+      next = n.before + o.block + n.after;
+      if (o.before !== n.before || o.after !== n.after) {
+        const saved = rel + writeBackup(`${dest}.pai-orbit-old`, old).slice(dest.length);
+        s.backups.push(`${rel}: differs outside the CONFIGURE block — old script saved as ${saved}`);
+      }
+    }
+    if (writeIfChanged(dest, next)) {
+      s.hooksChanged.push(rel);
+      if (o && n && o.block !== n.block) s.migrated.push(`${rel}: your CONFIGURE block carried into the new script`);
+    }
+    return;
+  }
+
+  // hooks.json is plugin-owned but users may add their own entries: keep the old file if it differs.
+  if (exists && rel === '.codex/hooks.json' && Buffer.compare(fs.readFileSync(dest), srcBuf) !== 0) {
+    const saved = rel + writeBackup(`${dest}.pai-orbit-old`, fs.readFileSync(dest)).slice(dest.length);
+    s.backups.push(`${rel}: replaced with the new release — your previous file saved as ${saved}; copy over any hook entries you added`);
+  }
+
+  const changed = writeIfChanged(dest, srcBuf);
+  if (changed && isHook) s.hooksChanged.push(rel);
+}
+
+function installTree(src, dest, rel, s) {
+  if (fs.statSync(src).isDirectory()) {
+    for (const entry of fs.readdirSync(src)) {
+      installTree(path.join(src, entry), path.join(dest, entry), rel ? `${rel}/${entry}` : entry, s);
+    }
+  } else {
+    installFile(src, dest, rel, s);
+  }
+}
+
+function printList(title, items) {
+  if (!items.length) return;
+  console.log(`${title}:`);
+  for (const i of items) console.log(`  - ${i}`);
 }
 
 function assertDistPresent() {
@@ -130,7 +356,7 @@ async function runInstall(target, { overwrite }) {
       }
       console.error('');
       console.error('Either back up / delete the conflicting entries, or run `update codex`');
-      console.error('to overwrite them.');
+      console.error('to upgrade while keeping your project settings.');
       process.exit(1);
     }
   }
@@ -143,24 +369,33 @@ async function runInstall(target, { overwrite }) {
 
   console.log(`pai-orbit (Codex v${VERSION}): installing into ${cwd} ...\n`);
 
-  let fileCount = 0;
+  const s = newSummary();
   for (const entry of entries) {
-    const src = path.join(DIST_DIR, entry);
-    const dest = path.join(cwd, entry);
-    copyRecursive(src, dest);
-    const kind = fs.statSync(src).isDirectory() ? 'dir ' : 'file';
-    console.log(`  ${kind}  ${entry}`);
-    fileCount += 1;
+    installTree(path.join(DIST_DIR, entry), path.join(cwd, entry), entry, s);
   }
 
+  console.log(`pai-orbit (Codex) ${overwrite ? 'updated' : 'installed'} — ${s.files} file(s) processed from dist/codex/.`);
   console.log('');
-  console.log(`pai-orbit (Codex) installed — ${fileCount} entrie(s) copied from dist/codex/.`);
-  console.log('');
+  if (overwrite) {
+    printList('Preserved (project settings kept)', s.preserved);
+    printList('Added (new sections/tables)', s.added);
+    printList('Migrated', s.migrated);
+    printList('Conflicts (resolve manually)', s.conflicts);
+    printList('Backups', s.backups);
+    printList('Notes', s.warnings);
+    printList('Security warnings (your values were kept, not changed)', s.security);
+    if (s.hooksChanged.length) {
+      console.log('');
+      console.log(`${s.hooksChanged.length} hook file(s) changed — run \`/hooks\` in Codex to re-trust them:`);
+      for (const h of s.hooksChanged) console.log(`  - ${h}`);
+    }
+    console.log('');
+  }
   console.log('Next steps:');
   console.log('  1. Launch \`codex\` in this directory. Trust the project when prompted.');
   console.log('  2. Run \`/hooks\` to review and trust the 4 registered hooks.');
   console.log('  3. Run \`$setup\` to fill in .codex/pai-orbit-config.md, .codex/team.md,');
-  console.log('     and the lint hooks\' repo= configuration.');
+  console.log('     and the lint hooks\' repo= configuration (first install only; updates keep them).');
   console.log('  4. Run \`/skills\` to see the 20 available skills.');
   console.log('');
   console.log('Docs: docs/codex-install-and-usage.md in the repo.');
@@ -190,7 +425,7 @@ async function main(argv) {
       break;
     case 'update':
     case 'migrate':
-      // `migrate` and `update` are aliases for a re-install / overwrite.
+      // `migrate` and `update` are aliases: upgrade while preserving project settings.
       await runInstall(target, { overwrite: true });
       break;
     default:
