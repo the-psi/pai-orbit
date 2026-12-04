@@ -74,8 +74,8 @@ function startDownloadCount(agent) {
   return { promise, reqs };
 }
 
-// Waits for the request, at most CAP_MS in total since it started. Never
-// rejects; a failure or timeout only prints one line.
+// Waits for the request, at most CAP_MS from this call. Never rejects; a
+// timeout or a non-404 failure only prints one line.
 async function finishDownloadCount(handle) {
   if (!handle) return;
   let timer;
@@ -88,7 +88,10 @@ async function finishDownloadCount(handle) {
       process.stdout.write('pai-orbit: download count request timed out (install unaffected)\n');
     }
   } catch (err) {
-    process.stdout.write(`pai-orbit: download count request failed: ${err.message} (install unaffected)\n`);
+    // 404 = no release for this version yet (branch/pin or fresh bump): expected, stay quiet.
+    if (!/HTTP 404/.test(err.message)) {
+      process.stdout.write(`pai-orbit: download count request failed: ${err.message} (install unaffected)\n`);
+    }
   } finally {
     clearTimeout(timer);
     handle.reqs.forEach((r) => r.destroy());
