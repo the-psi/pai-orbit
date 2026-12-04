@@ -5,6 +5,8 @@
 **Issue:** https://github.com/the-psi/pai-orbit/issues/89
 **Status:** Complete (clone numbers confirmed 2026-11-07).
 
+> **Note (2026-12-04):** T1, T2 and T3 below (and the "update downloaded the release file" wording in T4) describe the pre-change behaviour, where Codex and Copilot installers installed the downloaded release files and fell back to bundled files. That is superseded: the installers now always copy the bundled files and make a single count-only request to the release asset (see the ADR). The results are kept as originally recorded.
+
 ---
 
 ## Summary

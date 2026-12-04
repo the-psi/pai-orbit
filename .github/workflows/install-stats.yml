@@ -1,6 +1,6 @@
 name: install-stats
 
-# Daily snapshot of pai-orbit install numbers, written to the `stats` branch:
+# Daily snapshot of pai-orbit download numbers (installs + updates), written to the `stats` branch:
 #   docs/reports/install-stats/releases.csv  release-asset download counts (Codex, Copilot, Claude Code)
 #   docs/reports/install-stats/clones.csv    repo clones per day, minus CI checkouts (≈ Cursor + Claude Code catalog + team)
 #   docs/reports/install-stats/README.md     summary table
@@ -148,8 +148,8 @@ jobs:
           out = ["# pai-orbit install stats", "",
                  f"_Updated {TODAY} by the `install-stats` workflow. Do not edit by hand._", "",
                  f"📊 **Dashboard with charts:** https://{owner.lower()}.github.io/{name}/install-stats/", "",
-                 "## Installs per coding agent (exact)", "",
-                 "Release-asset downloads, counted by GitHub. Includes updates and re-installs.", "",
+                 "## Downloads per coding agent (installs + updates)", "",
+                 "Release-asset downloads, counted by GitHub: one per install or update run (a plain download of the asset also counts, so treat this as a trend signal).", "",
                  "| Agent | Last 7 days | Last 30 days | All time |", "|---|---|---|---|"]
           short_history = False
           for a in agents:

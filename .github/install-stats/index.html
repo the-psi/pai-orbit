@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>pai-orbit install stats</title>
 <link rel="icon" type="image/svg+xml" href="../brand/pai-orbit-icon.svg">
-<meta name="description" content="Installs of pai-orbit per coding agent, from GitHub release downloads and repo clones.">
+<meta name="description" content="Downloads (installs + updates) of pai-orbit per coding agent, from GitHub release downloads and repo clones.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
@@ -136,7 +136,7 @@
         <img class="logo logo-dark" src="../brand/pai-orbit-logo-dark.svg" alt="pai orbit">
       </a>
       <h1>Install stats</h1>
-      <p class="sub">Installs per coding agent, counted by GitHub. No tracking code runs in the plugin.</p>
+      <p class="sub">Downloads (installs + updates) per coding agent, counted by GitHub release asset downloads. The installer makes one request to this repo's release; skip it with PAI_ORBIT_OFFLINE=1. A trend signal, not tamper-resistant.</p>
       <p class="muted" id="updated"></p>
     </div>
     <button id="theme" type="button" aria-label="Switch light or dark theme">Theme</button>
@@ -153,7 +153,7 @@
 
   <section class="card">
     <div class="card-head">
-      <h2>Installs over time</h2>
+      <h2>Downloads over time</h2>
       <span class="muted">Cumulative release downloads (installs + updates)</span>
     </div>
     <div class="legend" id="legend-cum"></div>
@@ -163,7 +163,7 @@
 
   <div class="grid2">
     <section class="card">
-      <div class="card-head"><h2>New installs per week</h2></div>
+      <div class="card-head"><h2>New downloads per week</h2></div>
       <div class="legend" id="legend-week"></div>
       <div class="chart" id="chart-week"></div>
       <details><summary>Show data table</summary><div id="table-week"></div></details>
@@ -182,7 +182,7 @@
   <section class="card">
     <div class="card-head">
       <h2>Repo clones per day: unique machines</h2>
-      <span class="muted">Cursor + team + bots — trend only, not an install count</span>
+      <span class="muted">Cursor + team + bots — trend only, not a download count</span>
     </div>
     <div class="legend" id="legend-clones"></div>
     <div class="chart" id="chart-clones"></div>
@@ -515,14 +515,14 @@ function render() {
   document.querySelectorAll("[data-range]").forEach((b) => b.setAttribute("aria-pressed", String(Number(b.dataset.range) === RANGE)));
   renderTiles(D);
 
-  // Installs over time (cumulative).
+  // Downloads over time (cumulative).
   const idx = inRange(D.days); const dates = idx.map((i) => D.days[i]);
   const series = AGENTS.map((a) => ({ name: a.name, color: a.color, values: idx.map((i) => D.cum[a.key][i]) }));
   legend("legend-cum", AGENTS, "line");
-  lineChart("chart-cum", dates, series, { endLabels: true, label: "Cumulative installs per coding agent" });
+  lineChart("chart-cum", dates, series, { endLabels: true, label: "Cumulative downloads (installs + updates) per coding agent" });
   table("table-cum", ["Date", ...AGENTS.map((a) => a.name)], dates.map((d, k) => [d, ...series.map((s) => fmt(s.values[k]))]));
 
-  // New installs per week (first day's value = everything since tracking started).
+  // New downloads per week (first day's value = everything since tracking started).
   const weeks = {}; const order = [];
   dates.forEach((d, k) => {
     const i = idx[k]; const w = weekStart(d);
@@ -531,7 +531,7 @@ function render() {
   });
   const wSeries = AGENTS.map((a) => ({ name: a.name, color: a.color, values: order.map((w) => weeks[w][a.key]) }));
   legend("legend-week", AGENTS, "rect");
-  stackedColumns("chart-week", order, wSeries, { catLabel: (w) => `Wk of ${short(w)}`, label: "New installs per week by coding agent" });
+  stackedColumns("chart-week", order, wSeries, { catLabel: (w) => `Wk of ${short(w)}`, label: "New downloads (installs + updates) per week by coding agent" });
   table("table-week", ["Week of", ...AGENTS.map((a) => a.name)], order.map((w) => [w, ...AGENTS.map((a) => fmt(weeks[w][a.key]))]));
 
   // Share (all time) + per version (latest snapshot; not range-scoped).
