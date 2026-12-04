@@ -11,7 +11,7 @@ const { execFileSync } = require('node:child_process');
 
 const promptsModule = require('./prompts');
 const render = require('./render');
-const { resolveDist } = require('../release-dist');
+const { startDownloadCount, finishDownloadCount } = require('../release-dist');
 
 const PAI_ORBIT_BAK_PREFIX = '.github/pai-orbit.bak';
 
@@ -538,7 +538,7 @@ function findDistDir(ctx) {
     );
     process.exit(1);
   }
-  return resolveDist('copilot', candidate);
+  return candidate;
 }
 
 function pickPrecommitInstaller(answers, ctx) {
@@ -652,6 +652,10 @@ async function run(ctx) {
   const runFullSetup = ctx.flags.setup === true || setupImpliedByFlag;
 
   const distDir = findDistDir(ctx);
+  // One request to this repo's GitHub release so the download is counted. The
+  // bundled files are always what gets installed. Skipped with
+  // PAI_ORBIT_OFFLINE=1; never affects the install result.
+  const countRequest = startDownloadCount('copilot');
   copyCopilotDist(ctx.cwd, distDir);
 
   const huskyOpts = { reinstall: ctx.flags['reinstall-husky'] === true };
@@ -692,6 +696,7 @@ async function run(ctx) {
     );
 
     reportInstallOnly(ctx, lifecycle, huskyResult, pcResult);
+    await finishDownloadCount(countRequest);
     return;
   }
 
@@ -717,6 +722,7 @@ async function run(ctx) {
       : { activated: false, reason: 'opted out' };
 
   reportFullSetup(ctx, lifecycle, answers, huskyResult, pcResult, docsCreated, archCreated);
+  await finishDownloadCount(countRequest);
 }
 
 module.exports = { run };

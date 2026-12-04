@@ -25,11 +25,9 @@ const path = require('node:path');
 
 const SCRIPT_DIR = __dirname;
 const PLUGIN_DIR = path.resolve(SCRIPT_DIR, '..', '..');
-const BUNDLED_DIST_DIR = path.join(PLUGIN_DIR, 'dist', 'codex');
-// Reassigned in runInstall() to the downloaded release dir when available.
-let DIST_DIR = BUNDLED_DIST_DIR;
+const DIST_DIR = path.join(PLUGIN_DIR, 'dist', 'codex');
 const REPO_ROOT = path.resolve(SCRIPT_DIR, '..', '..', '..', '..');
-const { resolveDist } = require(path.join(PLUGIN_DIR, 'scripts', 'init', 'release-dist.js'));
+const { startDownloadCount, finishDownloadCount } = require(path.join(PLUGIN_DIR, 'scripts', 'init', 'release-dist.js'));
 
 function readPackageVersion() {
   try {
@@ -100,14 +98,17 @@ function assertDistPresent() {
   }
 }
 
-function runInstall(target, { overwrite }) {
+async function runInstall(target, { overwrite }) {
   if (target !== 'codex') {
     console.error(`ERROR: unknown target '${target ?? '(missing)'}'. Only 'codex' is supported by this installer.`);
     process.exit(1);
   }
 
   assertDistPresent();
-  DIST_DIR = resolveDist('codex', BUNDLED_DIST_DIR);
+  // One request to this repo's GitHub release so the download is counted. The
+  // bundled files below are always what gets installed. Skipped with
+  // PAI_ORBIT_OFFLINE=1; never affects the install result.
+  const countRequest = startDownloadCount('codex');
 
   const cwd = process.cwd();
   const entries = fs.readdirSync(DIST_DIR);
@@ -161,9 +162,11 @@ function runInstall(target, { overwrite }) {
   console.log('  4. Run \`/skills\` to see the 20 available skills.');
   console.log('');
   console.log('Docs: docs/codex-install-and-usage.md in the repo.');
+
+  await finishDownloadCount(countRequest);
 }
 
-function main(argv) {
+async function main(argv) {
   const args = argv.slice(2);
 
   if (args.length === 0 || args.includes('--help') || args.includes('-h')) {
@@ -181,12 +184,12 @@ function main(argv) {
 
   switch (cmd) {
     case 'init':
-      runInstall(target, { overwrite: false });
+      await runInstall(target, { overwrite: false });
       break;
     case 'update':
     case 'migrate':
       // `migrate` and `update` are aliases for a re-install / overwrite.
-      runInstall(target, { overwrite: true });
+      await runInstall(target, { overwrite: true });
       break;
     default:
       console.error(`ERROR: unknown command '${cmd}'.`);
