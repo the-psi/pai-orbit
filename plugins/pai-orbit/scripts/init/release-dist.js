@@ -67,6 +67,9 @@ function startDownloadCount(agent) {
   } catch (err) {
     promise = Promise.reject(err);
   }
+  // A fast failure must not become an unhandled rejection while the installer
+  // is still busy (e.g. waiting on an interview); finishDownloadCount reports it.
+  promise.catch(() => {});
   return { promise, reqs };
 }
 

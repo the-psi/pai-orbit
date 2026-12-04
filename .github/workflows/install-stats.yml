@@ -83,11 +83,16 @@ jobs:
               api(f"repos/{R}/contents/{DIR}/{name}", "PUT", body)
 
           def ci_clones(day):
-              runs = api(f"repos/{R}/actions/runs?created={day}&per_page=100")["workflow_runs"]
               total = 0
-              for run in runs:
-                  if os.path.basename(run["path"]) in CHECKOUT_WORKFLOWS:
-                      total += api(run["jobs_url"])["total_count"]
+              page = 1
+              while True:
+                  runs = api(f"repos/{R}/actions/runs?created={day}&per_page=100&page={page}")["workflow_runs"]
+                  if not runs:
+                      break
+                  for run in runs:
+                      if os.path.basename(run["path"]) in CHECKOUT_WORKFLOWS:
+                          total += api(run["jobs_url"])["total_count"]
+                  page += 1
               return total
 
           ensure_branch()
