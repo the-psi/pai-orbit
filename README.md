@@ -1,4 +1,4 @@
-# pai-orbit · v1.15.0
+# pai-orbit · v1.15.1
 
 A structured developer methodology harness for Claude Code, Cursor, GitHub Copilot, and OpenAI Codex (beta) — installed as a plugin in Claude Code and Cursor, and with one command for Copilot and Codex.
 
@@ -136,6 +136,8 @@ Workflow skills (`/git`, `/board`, `/analysis`, `/data-model`, `/process-map`, `
 
 > **v1.12.0 — `/catchup` session-start briefing.** A new read-only mode for the start of a work session: it reads the project baseline, reports what the team shipped and what is open, lists what is assigned to you and any reviews waiting on you, and proposes what to pick next. It writes nothing and creates no branch — hand off to `/build` when you pick something. PR and board access go through `/git` and `/board`; handles and keys resolve from `.claude/pai-orbit-config.md` and `.claude/team.md`. Update pai-orbit to pick it up (see [Updating](#updating)).
 
+> **v1.15.1 — Codex `update` preserves project settings.** `npx github:the-psi/pai-orbit update codex` no longer resets `.codex/pai-orbit-config.md`, `team.md`, `config.toml`, or the lint hooks' `repo=` paths (previously lint silently stopped running). Migration: existing installs upgrade in place; your first update may report `AGENTS.md`/`README.md` conflicts (`*.pai-orbit-new`) and `.pai-orbit-old` backups, and you must re-trust changed hooks with `/hooks`. See [docs/codex-install-and-usage.md](docs/codex-install-and-usage.md).
+
 > **v1.11.0 — `/arch define` for greenfield architecture.** A new `/arch` sub-mode that *decides* an architecture instead of describing one: measurable drivers (`docs/architecture/drivers.md`, new), a system context diagram, a decomposition derived from domain language and `/process-map` lanes, style selection from a catalogue scored against the ranked drivers (with an ADR), structure, constraints with fitness functions, and stack last. `/arch update` now detects upstream changes — a process map, UX journey, domain knowledge, or drivers changed since the architecture was derived — and assesses their impact. `/arch init` remains the path for existing codebases. Existing `system.md` / `constraints.md` files keep working; the new sections are optional. Update pai-orbit to pick it up (see [Updating](#updating)).
 
 > **v1.10.0 — `/process-map` skill for to-be process modelling.** Draws true swimlane diagrams (roles and systems as lanes, phases as columns, permanent step IDs) from a JSON spec in a new `docs/processes/` folder, as a high-level solution blueprint for process-driven systems. Rendering uses a small Python 3 script that `/setup` vendors into `docs/processes/_render/`. It reads existing `docs/domain/` docs, so run it any time after `/domain`. `/groom`, `/design`, and `/arch` now read `docs/processes/` when present. Existing projects need no migration: the skill copies the renderer in on first use — re-running `/setup` is optional. Update pai-orbit to pick it up (see [Updating](#updating)).
@@ -201,7 +203,7 @@ npx github:the-psi/pai-orbit init codex
 
 Modes are invoked as `$build`, `$groom`, and so on; `plan` and `review` are renamed `$orbit-plan` and `$orbit-review` so they don't clash with Codex's built-in `/plan` and `/review`. After installing, open `codex`, trust the project, run `/hooks` and trust the 4 hooks, then run `$setup`.
 
-**Existing projects:** `init codex` refuses to run if `AGENTS.md`, `README.md`, or `.codex/` already exist. `update codex` installs anyway but overwrites them with no backup, so commit first and restore your settings afterwards (see [Updating](#updating)). Full guide: [`docs/codex-install-and-usage.md`](docs/codex-install-and-usage.md).
+**Existing projects:** `init codex` refuses to run if `AGENTS.md`, `README.md`, or `.codex/` already exist. `update codex` installs anyway and keeps your settings: it leaves your config, team file, `AGENTS.md`/`README.md` and lint `repo=` paths alone, and saves anything it replaces as `*.pai-orbit-old` / `*.pai-orbit-new` (see [Updating](#updating)). Full guide: [`docs/codex-install-and-usage.md`](docs/codex-install-and-usage.md).
 
 ### Other coding assistants (lossy)
 
@@ -220,7 +222,7 @@ See [`plugins/pai-orbit/README.md`](plugins/pai-orbit/README.md) for adapter int
 | Claude Code | `/plugin marketplace update the-psi`, then in `/plugin` → **Installed** → `pai-orbit` → **Update now**, then `/reload-plugins`. From a shell: `claude plugin marketplace update the-psi`, then `claude plugin update pai-orbit@the-psi`. Third-party marketplaces don't auto-update by default. |
 | Cursor plugin | Reinstall or refresh the plugin from `https://github.com/the-psi/pai-orbit`, then reload Cursor. |
 | GitHub Copilot | `npx github:the-psi/pai-orbit update copilot` — refreshes pai-orbit files and keeps your `.copilot/` config and `AGENTS.md`. |
-| OpenAI Codex CLI | Commit first, then run `npx github:the-psi/pai-orbit update codex`. It overwrites `AGENTS.md`, `README.md`, and everything in `.codex/`, which resets your config, team file, and lint hook repo paths. Keep the newly installed files, and merge back only your project-specific content: restore your own `README.md`, re-add your project sections to the new `AGENTS.md`, and re-enter your config, team, and lint repo paths (or run `$setup`). Then re-trust the hooks with `/hooks`. |
+| OpenAI Codex CLI | Run `npx github:the-psi/pai-orbit update codex`. It keeps your `.codex/pai-orbit-config.md`, `team.md`, `config.toml` and the lint hooks' `repo=` paths (only new sections/keys are added). If `AGENTS.md` or `README.md` differ from the release, yours is kept and the new one is written beside it as `*.pai-orbit-new`. Replaced files are saved as `*.pai-orbit-old` (earlier backups are kept, newer ones get `.1`, `.2`, …). Re-trust any changed hooks with `/hooks`. No `$setup` re-run needed. See [docs/codex-install-and-usage.md](docs/codex-install-and-usage.md). |
 | Cursor (legacy) | Copy `.cursor/` from [`plugins/pai-orbit/dist/cursor/`](plugins/pai-orbit/dist/cursor/) again. |
 
 After updating Claude Code or the Cursor plugin, re-run `/setup` in each project to pick up new templates and config sections. It only changes what's new.

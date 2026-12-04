@@ -41,6 +41,8 @@ repo=""
 
 Replace with your project's actual repo paths (one `case` arm per repo/service that has a `venv/` or `node_modules/` with the linter installed). Until this is filled in, the lint hooks exit early on line 28 and never actually run `ruff` / `eslint`.
 
+`update codex` preserves this block: it is copied from your existing script into the new release, so you do not need to redo it after an upgrade. Keep the `# --- CONFIGURE` / `# --- END CONFIGURE ---` marker lines — the update relies on them.
+
 ### 4. Verify TOML subagents load
 
 Run `/agent` to list the two subagents pai-orbit ships:
