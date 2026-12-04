@@ -33,10 +33,7 @@ Bring the secrets-and-keys security guidelines of issue #67 into pai-orbit so th
 10. REQ-10: Every new `/review` item goes through the existing filter step: an item the diff cannot touch is dropped and listed under "Not applicable" with a reason.
 11. REQ-11: One tick-list edit covers `/review`, `/review security` and `/review full`; no new mode, flag or command.
 
-## Non-functional requirements
-- **NFR-1 (Parity):** Wording lives once in `core/`; all five adapters get it via `build.sh`, no adapter-specific text.
-- **NFR-2 (Size):** Each new `/review` item is one line, matching the existing tick-list style.
-- **NFR-3 (Backward compatibility):** No change to `dist/` structure, file names, or output file naming (`security-review-<branch>-<date>.md`).
+12. REQ-12 (Scenario 4): Plain `/review` runs the security pass automatically when the diff adds or changes secrets or credentials, in addition to the existing triggers.
 
 ## Context
 - `/review` reads `git diff main...<branch>` only; whole-repo and live concerns belong to `security-scan` (ADR 2026-11-27-review-runs-security-pass-and-live-checks-changed-routes).
@@ -46,12 +43,9 @@ Bring the secrets-and-keys security guidelines of issue #67 into pai-orbit so th
 ## Out of scope
 - A WAF, gateway or cloud audit configured outside the repo (console settings): not visible to `/review`; stays a `security-scan` NEEDS-DYNAMIC note.
 - Git-history scanning inside `/review` (stays in `security-scan`).
-- Running secret or dependency scanners from `/review` (it reads the diff only).
-- New hooks or a new secret-scanning hook.
 
 ## Open questions
 <!-- Q: Same checks in /review and security-scan? → A: No. /review: only diff-visible items. security-scan: whole-repo; needs only the CI/pre-commit gate and gateway/WAF additions. -->
-- [ ] Does the existing "no new dependency with high/critical CVEs" item stay unchanged? (proposed: yes)
 
 ## Acceptance criteria
 - AC-1 (REQ-1): Given a diff adds a workflow that uses a stored cloud access key, the review reports it and recommends OIDC federation.
@@ -63,7 +57,9 @@ Bring the secrets-and-keys security guidelines of issue #67 into pai-orbit so th
 - AC-7 (REQ-7): Given a diff touches audit-logging IaC, the review checks audit trail, auth events and sensitive operations.
 - AC-8 (REQ-8, REQ-9): A `security-scan` report lists the missing CI scanning gate and the missing gateway / WAF evidence as findings with the stated confidence.
 - AC-9 (REQ-10): A diff touching none of these files shows the new items under "Not applicable" with reasons.
-- AC-10 (REQ-11, NFR-1): After `build.sh`, `/review`, `/review security` and `/review full` text in all five `dist/` bundles carries the new items.
+- AC-10 (REQ-11): After `build.sh`, `/review`, `/review security` and `/review full` text in all five `dist/` bundles carries the new items.
+
+- AC-11 (REQ-12): A diff that only adds a credential to a plain source file makes plain `/review` run the security pass.
 
 ---
 Status: Groomed — ready for /design

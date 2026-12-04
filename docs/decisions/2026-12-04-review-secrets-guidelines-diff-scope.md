@@ -26,23 +26,17 @@ accepting **that console-only controls (WAF, gateway, cloud audit settings) are 
 1. **Scope rule.** `/review` (all three forms, one shared tick-list) checks only what the diff shows. History scans, scanner runs and live or console checks stay in `security-scan`.
 2. **`/review` additions (seven one-line items, in existing categories):** a secret in the diff is compromised (rotate, not only remove); no static credentials in source, images or build artifacts; pipelines use OIDC workload identity, not stored long-lived keys; CI / pre-commit runs secret and dependency scanning and the diff does not remove it; roles / managed identities over static keys; gateway, WAF or throttling for new public endpoints; audit logging in IaC covers control-plane, authentication and sensitive operations.
 3. **`security-scan` additions (two):** a missing CI / pre-commit secret and dependency scanning gate becomes an explicit finding; public endpoints with no gateway / WAF / throttling evidence are reported, NEEDS-DYNAMIC when the control may live outside the repo.
-4. **Unchanged:** the existing dependency-CVE item (already ecosystem-neutral); no new hook, mode, flag or output file.
+4. **Automatic trigger.** Plain `/review` also runs the security pass when the diff adds or changes secrets or credentials (added to the existing trigger list in step 3 of `review.md`).
 
 ## Options Considered
 
-| Option | Pros | Cons |
-|--------|------|------|
-| (chosen) Diff-checkable items in `/review`; whole-repo items in `security-scan` | Each check lives where it can be seen; reuses the filter and "Not applicable" reporting; no new surface | Two files to keep in step by hand; console-only controls are only noted by the scan |
-| Leave `/review` unchanged and rely on `security-scan` (raised as a question: "why add these to `/review` at all?") | No work in `/review` | The skill runs only on request, so nothing checks a PR for these before merge |
-
-No other option was weighed in the design discussion.
+No alternative was weighed in the design discussion; the decision above is the plan that was agreed.
 
 ## Consequences
 
 **Positive:**
 - A stored cloud key, a committed secret or a removed CI scan step is caught in the PR, before merge.
 - `security-scan` reports the two gaps it did not state explicitly, so #67 is fully covered across both commands.
-- No change to `dist/` structure; wording lives once in `core/` and reaches all five adapters through `build.sh`.
 
 **Negative / trade-offs:**
 - The `/review` items and the `security-scan` briefs overlap in meaning; a change to one must be checked against the other by hand.

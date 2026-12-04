@@ -22,12 +22,10 @@ Issue #67 lists seven guidelines. `security-scan` already covers most; `/review`
 | # | Decision | Chosen | Why |
 |---|---|---|---|
 | 1 | Scope rule | `/review` = only what the diff shows; `security-scan` = whole repo, history, live | Matches existing ADR and `/review` reading `git diff main...<branch>` |
-| 2 | Where in `/review` | Existing categories (Secrets and credentials, CI/CD and IaC, API hardening, Logging and audit, Cloud / infrastructure); no new category | Keeps the tick-list filter and "Not applicable" reporting unchanged |
-| 3 | Item style | One line each, each opening with its trigger ("when the diff touches pipeline files …") | Filter step can drop it with a reason (REQ-10, NFR-2) |
-| 4 | Dependencies / CVEs | Existing item unchanged | Already ecosystem-neutral ("or equivalent"); OSV used by the skill |
-| 5 | WAF / gateway / audit settings outside the repo | Not checked by `/review`; `security-scan` notes NEEDS-DYNAMIC | Not visible in a diff |
-| 6 | Secret found in a diff | Treat as compromised: rotate, check misuse, preventive control | Deleting the line leaves it in git history |
-| 7 | Version | Patch bump `1.15.1` → `1.15.2`; sync refs | Text-only change, `dist/` structure unchanged |
+| 2 | Item style | One line each, each opening with its trigger ("when the diff touches pipeline files …") | Filter step can drop it with a reason (REQ-10) |
+| 3 | WAF / gateway / audit settings outside the repo | Not checked by `/review`; `security-scan` notes NEEDS-DYNAMIC | Not visible in a diff |
+| 4 | Secret found in a diff | Treat as compromised: rotate, check misuse, preventive control | Deleting the line leaves it in git history |
+| 5 | Automatic trigger | Add "adds or changes secrets or credentials" to the list in step 3 of `review.md` that makes plain `/review` run the security pass | A secret in a plain source file matches none of the current triggers (decided with the user 2026-12-04) |
 
 ## New `/review` tick-list items (draft wording)
 - **Secrets and credentials:** `[ ]` A secret in the diff is treated as compromised: removed **and** rotated, misuse checked, a preventive control added (deleting the line is not enough)
@@ -43,12 +41,12 @@ Issue #67 lists seven guidelines. `security-scan` already covers most; `/review`
 2. `references/coverage-checklist.md` item 7 / API-security brief: public or unauthenticated endpoints with no gateway, WAF or throttling evidence; mark NEEDS-DYNAMIC when the control may sit outside the repo (REQ-9).
 
 ## Requirement coverage
-REQ-1 → item 3; REQ-2 → item 5; REQ-3 → item 2; REQ-4 → item 1; REQ-5 → item 4; REQ-6 → item 6; REQ-7 → item 7; REQ-8/9 → scan edits; REQ-10/11 → decisions 2, 3.
+REQ-1 → item 3; REQ-2 → item 5; REQ-3 → item 2; REQ-4 → item 1; REQ-5 → item 4; REQ-6 → item 6; REQ-7 → item 7; REQ-8/9 → scan edits; REQ-10/11 → decision 2; REQ-12 → decision 5.
 
 ## Build tasks (not implemented here)
-1. `core/modes/review.md` — add the 7 items to the existing categories.
+1. `core/modes/review.md` — add the 7 items under the existing checklist headings (they all fit one); add "adds or changes secrets or credentials" to the step 3 trigger list.
 2. `core/skills/security-scan/references/coverage-checklist.md` and `agent-briefs.md` — the 2 edits.
-3. Bump version to 1.15.2 in `core/plugin.json`, README, CLAUDE.md; `docs/capabilities.md` if it lists review checks.
+3. `docs/capabilities.md` — update if it lists review checks.
 4. Add the ADR in the same commit.
 5. `bash plugins/pai-orbit/build.sh` (never hand-edit `dist/`).
 6. Verify: grep each new line in all five `dist/` bundles.
@@ -57,5 +55,4 @@ REQ-1 → item 3; REQ-2 → item 5; REQ-3 → item 2; REQ-4 → item 1; REQ-5 �
 None. All text; reversible by editing `core/` and rebuilding.
 
 ## Open questions
-- [x] Exact item wording (draft above) — confirmed by the user 2026-12-04.
-- [ ] Should the scan's NEEDS-DYNAMIC note name specific gateways / WAFs, or stay generic? (proposed: generic)
+None open. (Item wording confirmed by the user 2026-12-04; scan note stays generic.)
