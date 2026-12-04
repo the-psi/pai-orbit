@@ -201,4 +201,7 @@ async function main(argv) {
   }
 }
 
-main(process.argv);
+main(process.argv).catch((err) => {
+  console.error(err);
+  process.exit(1);
+});

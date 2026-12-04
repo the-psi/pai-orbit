@@ -18,7 +18,7 @@ npx github:the-psi/pai-orbit init codex
 
 That's it. Works on macOS, Linux, WSL, and native Windows PowerShell. **Requires Node.js 18+** on your machine — npx fetches the repo, then a small Node CLI copies files into your project. No `curl`, no shell script, no platform-specific binary.
 
-The CLI always copies the files from the copy npx already fetched (the bundled `dist/codex/`). It also makes one request for the `pai-orbit-codex.tar.gz` asset of the matching GitHub Release (`v<version>`) on this repo, so GitHub counts the download (installs + updates), which is how pai-orbit tracks downloads per coding agent. The response is discarded: nothing from it is written to disk or installed, and no data about you or your project is sent. The request runs alongside the copy and is waited for at most ~3 s at the end; if it fails or times out the install is unaffected. Set `PAI_ORBIT_OFFLINE=1` to skip the request.
+The CLI always copies the files from the copy npx already fetched (the bundled `dist/codex/`). It also makes one request for the `pai-orbit-codex.tar.gz` asset of the matching GitHub Release (`v<version>`) on this repo, so GitHub counts the download (installs + updates), which is how pai-orbit tracks downloads per coding agent. The response is discarded: nothing from it is written to disk or installed, and no data from you or your project is sent (GitHub sees the request itself, like any download). The request runs alongside the copy and is waited for at most ~3 s at the end; if it fails or times out the install is unaffected. Set `PAI_ORBIT_OFFLINE=1` to skip the request.
 
 ### Pin a specific release
 

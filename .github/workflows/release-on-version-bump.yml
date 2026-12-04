@@ -110,9 +110,16 @@ jobs:
         run: |
           if [ "$EXISTS" = "true" ]; then
             # Release already exists: do not rebuild. Take the sha from the
-            # published asset itself.
-            gh release download "v${VERSION}" --pattern pai-orbit-claude-code.zip --dir "$RUNNER_TEMP"
-            SHA=$(sha256sum "$RUNNER_TEMP/pai-orbit-claude-code.zip" | cut -d' ' -f1)
+            # published asset itself. Read GitHub's recorded digest so a rerun
+            # does not download the zip (every download adds to the counter this
+            # repo measures); only download if no digest is recorded.
+            SHA=$(gh api "repos/${GITHUB_REPOSITORY}/releases/tags/v${VERSION}" \
+              --jq '.assets[] | select(.name == "pai-orbit-claude-code.zip") | .digest // empty' \
+              | sed 's/^sha256://')
+            if ! printf '%s' "$SHA" | grep -Eq '^[0-9a-f]{64}$'; then
+              gh release download "v${VERSION}" --pattern pai-orbit-claude-code.zip --dir "$RUNNER_TEMP"
+              SHA=$(sha256sum "$RUNNER_TEMP/pai-orbit-claude-code.zip" | cut -d' ' -f1)
+            fi
           else
             SHA="$BUILT_SHA"
           fi
