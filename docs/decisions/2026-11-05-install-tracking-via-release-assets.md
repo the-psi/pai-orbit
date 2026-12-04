@@ -85,6 +85,9 @@ the release is automatic. Never replace a published asset; fix forward with a ne
 **Negative / trade-offs:**
 - Counts are downloads (installs + updates); one person can count several times, and anyone can
   increment a counter with a plain `curl`, so numbers are a trend signal, not tamper-resistant.
+- Claude Code's count also rises when the marketplace or plugin is refreshed or updated, even with
+  no new version (seen once in the test repo, 2026-12-04), so it can run higher than real installs.
+  Codex and Copilot counted exactly one per `init`/`update` run in the same test.
 - The installers make one network request to this repo's GitHub release (skippable with
   `PAI_ORBIT_OFFLINE=1`) and wait up to ~3 s for it at exit.
 - Counters lag ~15 minutes; one unexplained +1 was seen during testing.

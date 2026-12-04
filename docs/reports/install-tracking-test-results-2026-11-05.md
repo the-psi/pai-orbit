@@ -96,3 +96,23 @@ user on Claude Code < 2.1.224 (released 2026-08-07), and they get a clear messag
 - [x] T7: Cursor install from the test repo: works, fetched with git.
 - [x] Check Insights clones + rerun stats with `INSTALL_STATS_TOKEN`: run succeeded, CI subtracted (6), clones recorded but noisy (see summary).
 - [ ] Clean-up: delete the test repo and local test folders when done.
+
+## Re-test of the count-only design (2026-12-04)
+
+Test repo `chetansharmapsi/pai-orbit-install-test`, synced to the PR branch (only change: `package.json`
+`repository` points at the test repo). Release `v1.16.0`.
+
+| Check | Result |
+|---|---|
+| Release workflow on version bump | Release created with 3 assets (digests recorded); bot committed `marketplace.json` to `main` |
+| Manual rerun (release exists) | Build/release skipped, marketplace step ran, zip not downloaded (count stayed 0) |
+| Broken `marketplace.json` (folder source), then rerun | Pointer restored with the same sha as the asset digest |
+| `init codex`, `update codex`, `init copilot` via `npx github:…` | Installed bundled files, exit 0 |
+| Counters after 2 Codex runs, 1 Copilot run, 1 Claude Code install | Codex 2 (exact); Copilot 2 and zip 2 (one unexplained +1 each) |
+| Controlled run: 1 `init codex`, 1 `init copilot`, no-change Claude Code `marketplace update` + `plugin update` | Codex +1, Copilot +1, **zip +1** |
+| 3 s cap, request stubbed to hang | Returned after about 3.0 s with a one-line note; install unaffected |
+
+Counters took 10 to 15 minutes to update. Codex and Copilot counted exactly one per run in the controlled
+run. Claude Code's count rose on a refresh/update with no version change, so it can run higher than real
+installs (which command caused it was not isolated). `dist-freshness` failed once in the test repo because
+copying from Windows dropped executable bits; restored from the PR's index, then green.
