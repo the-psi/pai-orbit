@@ -36,7 +36,11 @@ Switch out when:
 
 Resolve the docs root per `reference/docs-path-resolution.md` (config: `.codex/pai-orbit-config.md → ## System Docs`).
 
+**PR URL given.** It already names the repo: use it directly, no search.
+
 **PR number given.** Look for an **open** PR/MR with that number in every repo of the setup (the current repo, plus any sub-repos listed in `AGENTS.md`) using the host's CLI (`gh`, `glab`, `az`; see the `/git` skill). Repos with no open match are skipped. One match: review it. More than one: list them (repo, title, branch) and ask which one. Never pick from context or the current branch. State the PR you are reviewing in one line before starting.
+
+**No PR given.** Ask for or infer the branch name from context.
 
 Ask (or infer from context):
 - Which feature or issue this relates to
