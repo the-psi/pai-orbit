@@ -74,7 +74,7 @@ Check each changed file against:
 - No disabled tests or skipped assertions without a documented reason
 
 **Security trigger (automatic)**
-If the diff changes how the system authenticates or authorises, handles requests or user input, calls out to other systems, renders external data in a client, builds or deploys (CI/CD, Dockerfiles, Kubernetes, Terraform), or adds or upgrades a dependency — run the **Security pass** below **before** writing the review report in step 4, so the Summary can link its report. Say so in one line ("Diff touches auth and routes — running the security pass"). Diffs that only change docs, tests, comments or formatting never trigger it. Most backend changes will, and that is intended: the pass first filters its own checklist down to what applies (see "Select the checks"), so a small diff gets a short list.
+If the diff changes how the system authenticates or authorises, handles requests or user input, calls out to other systems, renders external data in a client, builds or deploys (CI/CD, Dockerfiles, Kubernetes, Terraform), adds or changes secrets or credentials, or adds or upgrades a dependency — run the **Security pass** below **before** writing the review report in step 4, so the Summary can link its report. Say so in one line ("Diff touches auth and routes — running the security pass"). Diffs that only change docs, tests, comments or formatting never trigger it, unless they add a secret or credential. Most backend changes will, and that is intended: the pass first filters its own checklist down to what applies (see "Select the checks"), so a small diff gets a short list.
 
 #### 4. Produce the review report
 
@@ -190,6 +190,8 @@ Work through each ticked category. For each finding: report `file:line — descr
 
 **Secrets and credentials**
 - [ ] No credentials, API keys, tokens, or passwords in code, comments, or test fixtures
+- [ ] A secret in the diff is treated as compromised: removed **and** rotated, misuse checked, a preventive control added (deleting the line is not enough)
+- [ ] No static credentials in source, container images (`ENV`, `COPY`, layers) or build artifacts / bundled config; unavoidable static keys come from a secrets manager at runtime
 - [ ] Environment variables used for all secrets; `.env` is gitignored
 - [ ] Secret management service (Secrets Manager, Vault, etc.) used for production secrets
 - [ ] No secrets in log output
@@ -209,6 +211,7 @@ Work through each ticked category. For each finding: report `file:line — descr
 **API hardening**
 - [ ] CORS is not a wildcard (or wildcard sub-domain) together with credentials
 - [ ] Rate limiting does not live only in one instance's memory when the service runs as several instances
+- [ ] A new unauthenticated or public endpoint has a gateway, WAF, throttling or equivalent abuse control; per-IP limits alone do not stop distributed abuse
 - [ ] Deprecated or debug endpoints are removed or gated
 
 **Client-side**
@@ -220,10 +223,13 @@ Work through each ticked category. For each finding: report `file:line — descr
 **Logging and audit**
 - [ ] Full request/response bodies, tokens and personal data are not written to logs or chat webhooks
 - [ ] Actions that move money or change permissions are written to an audit log
+- [ ] Audit logging in IaC covers control-plane activity, authentication events and sensitive operations
 
 **CI/CD and infrastructure as code**
 - [ ] TLS verification is not disabled in pipelines (`--insecure-skip-tls-verify`, `curl -k`, `verify=False`)
 - [ ] Pipeline secrets are not passed on a command line or echoed (use stdin or a masked variable)
+- [ ] Pipelines reach the cloud through OIDC / workload identity federation, not a stored long-lived access key
+- [ ] CI or pre-commit config runs secret detection and dependency vulnerability scanning; the diff does not remove or bypass them
 - [ ] Containers do not run as root; Kubernetes workloads set a `securityContext` and the namespace has a `NetworkPolicy`
 - [ ] Base images and CI actions are pinned to a version or digest
 
@@ -238,6 +244,7 @@ Work through each ticked category. For each finding: report `file:line — descr
 
 **Cloud / infrastructure**
 - [ ] IAM permissions follow least privilege — no wildcard roles granted to application identities
+- [ ] Access comes from roles, managed identities or service accounts, not static access keys
 - [ ] Storage buckets / blobs are not publicly readable unless explicitly required
 - [ ] No internal service URLs or admin endpoints exposed publicly
 
