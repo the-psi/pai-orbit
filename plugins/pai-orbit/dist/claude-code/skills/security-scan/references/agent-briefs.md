@@ -112,6 +112,9 @@ Both axes — secrets AND posture. Cloud-agnostic categories:
 - **Unrestricted network exposure** — ingress from any address, especially to admin and
   database ports; **and egress** left fully open (exfiltration path); management planes,
   dashboards, metadata endpoints or object stores reachable publicly.
+- **Public endpoints without abuse control** — an API gateway, load balancer or function URL
+  reachable without authentication, with no gateway, WAF or throttling defined for it; mark
+  NEEDS-DYNAMIC when the control may sit outside the repo (cloud console, CDN).
 - **Missing encryption at rest** — storage, databases, disks, snapshots, backups, queues,
   logs; customer-managed key requirements unmet.
 - **Missing encryption in transit** — plaintext listeners, TLS not enforced/redirected,

@@ -1,4 +1,4 @@
-Status: Design decided — ready for /build
+Status: Approved (Upneet Singh)
 Issue: #67
 ADR: `docs/decisions/2026-12-04-review-secrets-guidelines-diff-scope.md`
 
@@ -32,20 +32,20 @@ Issue #67 lists seven guidelines. `security-scan` already covers most; `/review`
 - **Secrets and credentials:** `[ ]` No static credentials in source, container images (`ENV`, `COPY`, layers) or build artifacts / bundled config; unavoidable static keys come from a secrets manager at runtime
 - **CI/CD and IaC:** `[ ]` Pipelines reach the cloud through OIDC / workload identity federation, not a stored long-lived access key
 - **CI/CD and IaC:** `[ ]` CI or pre-commit config runs secret detection and dependency vulnerability scanning; the diff does not remove or bypass them
-- **Cloud / infrastructure:** `[ ]` Access comes from roles, managed identities or service accounts, not static access keys (least privilege as above)
+- **Cloud / infrastructure:** `[ ]` Access comes from roles, managed identities or service accounts, not static access keys
 - **API hardening:** `[ ]` A new unauthenticated or public endpoint has a gateway, WAF, throttling or equivalent abuse control; per-IP limits alone do not stop distributed abuse
-- **Logging and audit:** `[ ]` Audit logging in IaC covers control-plane activity, authentication events and sensitive operations (extends the money / permission item)
+- **Logging and audit:** `[ ]` Audit logging in IaC covers control-plane activity, authentication events and sensitive operations
 
 ## `security-scan` edits
-1. `references/coverage-checklist.md` (and the CICD brief in `references/agent-briefs.md`): "no secret or dependency scanning gate in CI / pre-commit" becomes an explicit finding (REQ-8).
-2. `references/coverage-checklist.md` item 7 / API-security brief: public or unauthenticated endpoints with no gateway, WAF or throttling evidence; mark NEEDS-DYNAMIC when the control may sit outside the repo (REQ-9).
+1. CICD brief in `references/agent-briefs.md` only: "no secret or dependency scanning gate in CI / pre-commit" becomes an explicit finding (REQ-8). Not repeated in `coverage-checklist.md`: the CICD agent runs on every scan, and the checklist is only a completeness list.
+2. IAC brief in `references/agent-briefs.md` (runs on every scan that has IaC), plus a sub-bullet under item 7 of `references/coverage-checklist.md`: public or unauthenticated endpoints with no gateway, WAF or throttling evidence; mark NEEDS-DYNAMIC when the control may sit outside the repo (REQ-9). The AUTH brief only runs in the extended deep-dive tier, so it was not used.
 
 ## Requirement coverage
 REQ-1 → item 3; REQ-2 → item 5; REQ-3 → item 2; REQ-4 → item 1; REQ-5 → item 4; REQ-6 → item 6; REQ-7 → item 7; REQ-8/9 → scan edits; REQ-10/11 → decision 2; REQ-12 → decision 5.
 
 ## Build tasks (not implemented here)
 1. `core/modes/review.md` — add the 7 items under the existing checklist headings (they all fit one); add "adds or changes secrets or credentials" to the step 3 trigger list.
-2. `core/skills/security-scan/references/coverage-checklist.md` and `agent-briefs.md` — the 2 edits.
+2. `core/skills/security-scan/references/agent-briefs.md` (CICD and IAC briefs) and `coverage-checklist.md` (item 7 sub-bullet) — the 2 edits.
 3. `docs/capabilities.md` — update if it lists review checks.
 4. Add the ADR in the same commit.
 5. `bash plugins/pai-orbit/build.sh` (never hand-edit `dist/`).

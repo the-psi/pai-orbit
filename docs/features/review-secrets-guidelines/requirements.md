@@ -63,4 +63,4 @@ None. Considered; this change adds checklist wording and has no performance, ava
 - AC-11 (REQ-12): A diff that only adds a credential to a plain source file makes plain `/review` run the security pass.
 
 ---
-Status: Groomed — ready for /design
+Status: Approved (Upneet Singh)

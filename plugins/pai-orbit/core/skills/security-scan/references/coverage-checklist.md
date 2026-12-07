@@ -61,7 +61,7 @@ treat that file as the single source of truth for report shape and do not re-der
     chain into a materially worse outcome together (e.g. a pre-auth authentication bypass chained
     into an authorization-bypass IDOR chained into a state-changing money-movement endpoint).
 14. **Transitive dependencies** — the graph the native tool couldn't restore (toolchain mismatch);
-    re-run on a matching SDK. Also report the absence of a CI / pre-commit secret-detection and dependency-vulnerability scanning gate as a finding.
+    re-run on a matching SDK.
 15. **Compliance mapping** — PCI-DSS (money movement), SOC 2, ISO 27001, GDPR/PII: what the
     assessment does and does not evidence (e.g. no ASV scan, no segmentation test).
 

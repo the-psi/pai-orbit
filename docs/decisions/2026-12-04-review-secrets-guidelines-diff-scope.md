@@ -30,7 +30,8 @@ accepting **that console-only controls (WAF, gateway, cloud audit settings) are 
 
 ## Options Considered
 
-No alternative was weighed in the design discussion; the decision above is the plan that was agreed.
+- **Same checks in `/review` and `security-scan`** (every #67 guideline in both commands): not chosen. The owner said `/review` only needs the checks a diff can show, not all of what `security-scan` covers.
+- **Diff-checkable checks in `/review`, only the two missing whole-repo checks in `security-scan`:** chosen (the decision above).
 
 ## Consequences
 
