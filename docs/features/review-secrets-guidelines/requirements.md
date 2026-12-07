@@ -32,7 +32,6 @@ Bring the secrets-and-keys security guidelines of issue #67 into pai-orbit so th
 9. REQ-9 (Scenario 8): `security-scan` reports public or unauthenticated endpoints with no gateway, WAF or throttling evidence, marking it NEEDS-DYNAMIC or "not in repo" when the control may live outside the repo.
 10. REQ-10: Every new `/review` item goes through the existing filter step: an item the diff cannot touch is dropped and listed under "Not applicable" with a reason.
 11. REQ-11: One tick-list edit covers `/review`, `/review security` and `/review full`; no new mode, flag or command.
-
 12. REQ-12 (Scenario 4): Plain `/review` runs the security pass automatically when the diff adds or changes secrets or credentials, in addition to the existing triggers.
 
 ## Non-functional requirements
@@ -61,7 +60,6 @@ None. Considered; this change adds checklist wording and has no performance, ava
 - AC-8 (REQ-8, REQ-9): A `security-scan` report lists the missing CI scanning gate and the missing gateway / WAF evidence as findings with the stated confidence.
 - AC-9 (REQ-10): A diff touching none of these files shows the new items under "Not applicable" with reasons.
 - AC-10 (REQ-11): After `build.sh`, `/review`, `/review security` and `/review full` text in all five `dist/` bundles carries the new items.
-
 - AC-11 (REQ-12): A diff that only adds a credential to a plain source file makes plain `/review` run the security pass.
 
 ---

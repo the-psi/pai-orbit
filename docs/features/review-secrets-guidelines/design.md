@@ -22,7 +22,7 @@ Issue #67 lists seven guidelines. `security-scan` already covers most; `/review`
 | # | Decision | Chosen | Why |
 |---|---|---|---|
 | 1 | Scope rule | `/review` = only what the diff shows; `security-scan` = whole repo, history, live | Matches existing ADR and `/review` reading `git diff main...<branch>` |
-| 2 | Item style | One line each, each opening with its trigger ("when the diff touches pipeline files …") | Filter step can drop it with a reason (REQ-10) |
+| 2 | Item style | One line each, no trigger prefix; the existing filter step ("Select the checks") drops items the diff does not touch and lists them under "Not applicable" with a reason | Matches existing items, which have no prefix; the filter already does the dropping (REQ-10) |
 | 3 | WAF / gateway / audit settings outside the repo | Not checked by `/review`; `security-scan` notes NEEDS-DYNAMIC | Not visible in a diff |
 | 4 | Secret found in a diff | Treat as compromised: rotate, check misuse, preventive control | Deleting the line leaves it in git history |
 | 5 | Automatic trigger | Add "adds or changes secrets or credentials" to the list in step 3 of `review.md` that makes plain `/review` run the security pass | A secret in a plain source file matches none of the current triggers (decided with the user 2026-12-04) |
