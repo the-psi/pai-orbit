@@ -37,6 +37,7 @@ treat that file as the single source of truth for report shape and do not re-der
 7. **API-security specifics** — rate limiting that is per-instance `MemoryCache` (bypassable across
    horizontally-scaled tasks), mass-assignment / over-posting via model binding, CORS with
    wildcard-subdomain + credentials, verbose errors, still-live deprecated endpoints.
+   - Public or unauthenticated endpoints with no gateway, WAF or throttling evidence — mark NEEDS-DYNAMIC when the control may sit outside the repo.
 8. **Dynamic testing (DAST)** — authenticated active scanning and manual injection/BOLA/BFLA probing
    with **two tenant accounts**; confirm the SAST-found injection sinks at runtime.
 9. **Logging, monitoring & fraud detection** — for a money-mover the audit trail is a control:

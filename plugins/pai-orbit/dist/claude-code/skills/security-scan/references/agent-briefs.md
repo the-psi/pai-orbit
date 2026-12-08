@@ -86,6 +86,7 @@ Supply-chain integrity
 - Self-hosted/persistent runners: state reuse between jobs, network reach into private
   networks, no ephemeral isolation.
 - Missing artifact signing/attestation where the pipeline publishes packages or images.
+- No secret-detection or dependency-vulnerability scanning step in CI or pre-commit config (e.g. gitleaks, trufflehog, `npm audit`, `pip audit`, OSV, Dependabot) — report the absence as a finding, not just as a passing note.
 
 Container build
 - Secrets in `ARG`/`ENV` or in any intermediate layer — they persist in image history even if
@@ -111,6 +112,9 @@ Both axes — secrets AND posture. Cloud-agnostic categories:
 - **Unrestricted network exposure** — ingress from any address, especially to admin and
   database ports; **and egress** left fully open (exfiltration path); management planes,
   dashboards, metadata endpoints or object stores reachable publicly.
+- **Public endpoints without abuse control** — an API gateway, load balancer or function URL
+  reachable without authentication, with no gateway, WAF or throttling defined for it; mark
+  NEEDS-DYNAMIC when the control may sit outside the repo (cloud console, CDN).
 - **Missing encryption at rest** — storage, databases, disks, snapshots, backups, queues,
   logs; customer-managed key requirements unmet.
 - **Missing encryption in transit** — plaintext listeners, TLS not enforced/redirected,
