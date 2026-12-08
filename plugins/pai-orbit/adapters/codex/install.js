@@ -29,6 +29,7 @@ const SCRIPT_DIR = __dirname;
 const PLUGIN_DIR = path.resolve(SCRIPT_DIR, '..', '..');
 const DIST_DIR = path.join(PLUGIN_DIR, 'dist', 'codex');
 const REPO_ROOT = path.resolve(SCRIPT_DIR, '..', '..', '..', '..');
+const { startDownloadCount, finishDownloadCount } = require(path.join(PLUGIN_DIR, 'scripts', 'init', 'release-dist.js'));
 
 function readPackageVersion() {
   try {
@@ -323,7 +324,7 @@ function assertDistPresent() {
   }
 }
 
-function runInstall(target, { overwrite }) {
+async function runInstall(target, { overwrite }) {
   if (target !== 'codex') {
     console.error(`ERROR: unknown target '${target ?? '(missing)'}'. Only 'codex' is supported by this installer.`);
     process.exit(1);
@@ -360,6 +361,12 @@ function runInstall(target, { overwrite }) {
     }
   }
 
+  // One request to this repo's GitHub release so the download is counted. Started
+  // only once the install is going ahead (after the conflict check), so a refused
+  // `init codex` is not counted. The bundled files below are always what gets
+  // installed. Skipped with PAI_ORBIT_OFFLINE=1; never affects the install result.
+  const countRequest = startDownloadCount('codex');
+
   console.log(`pai-orbit (Codex v${VERSION}): installing into ${cwd} ...\n`);
 
   const s = newSummary();
@@ -392,9 +399,11 @@ function runInstall(target, { overwrite }) {
   console.log('  4. Run \`/skills\` to see the 20 available skills.');
   console.log('');
   console.log('Docs: docs/codex-install-and-usage.md in the repo.');
+
+  await finishDownloadCount(countRequest);
 }
 
-function main(argv) {
+async function main(argv) {
   const args = argv.slice(2);
 
   if (args.length === 0 || args.includes('--help') || args.includes('-h')) {
@@ -412,12 +421,12 @@ function main(argv) {
 
   switch (cmd) {
     case 'init':
-      runInstall(target, { overwrite: false });
+      await runInstall(target, { overwrite: false });
       break;
     case 'update':
     case 'migrate':
       // `migrate` and `update` are aliases: upgrade while preserving project settings.
-      runInstall(target, { overwrite: true });
+      await runInstall(target, { overwrite: true });
       break;
     default:
       console.error(`ERROR: unknown command '${cmd}'.`);
@@ -427,4 +436,7 @@ function main(argv) {
   }
 }
 
-main(process.argv);
+main(process.argv).catch((err) => {
+  console.error(err);
+  process.exit(1);
+});

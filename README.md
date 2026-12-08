@@ -1,4 +1,4 @@
-# pai-orbit · v1.15.1
+# pai-orbit · v1.16.0
 
 A structured developer methodology harness for Claude Code, Cursor, GitHub Copilot, and OpenAI Codex (beta) — installed as a plugin in Claude Code and Cursor, and with one command for Copilot and Codex.
 
@@ -123,6 +123,8 @@ Workflow skills (`/git`, `/board`, `/analysis`, `/data-model`, `/process-map`, `
 
 > **`/review security`** — the security-focused pass is a sub-mode of `/review`. Use `/review` for full code review (it runs the security pass on its own when the diff touches auth, routes, input, outbound calls, CI/CD, IaC or dependencies, or adds or changes secrets or credentials, and first shows a short tick-list of the checks that apply), `/review security` for the security pass only, or `/review full` for both always. After the checklist it offers an opt-in, read-only live check of the changed routes on your local instance. Critical and High findings block merge.
 
+> **v1.16.0 — install tracking per coding agent + project site.** Releases are now created automatically on every version bump, with one download file per coding agent, so GitHub counts downloads for Claude Code, Codex and Copilot (Cursor is tracked by repo clones). Codex and Copilot installs always copy the files bundled with the checkout and also make one request to this repo's GitHub release so GitHub counts the download (installs + updates); nothing from the response is installed, and you can skip the request with `PAI_ORBIT_OFFLINE=1`. Claude Code installs the plugin from the release zip (Claude Code 2.1.224 or later). A new project site with a download-stats dashboard is published daily to GitHub Pages. Update pai-orbit to pick it up (see [Updating](#updating)).
+
 > **Migrating to v1.15.0 — modes now move their own ticket.** `/groom`, `/design`, `/build` and `/review` move the ticket at close-out using a `## Mode transitions` map that `/setup` writes.
 > - Re-run `/setup` once — it adds `## Mode transitions` to `.claude/pai-orbit-config.md` (existing sections untouched).
 > - Until you do, those modes finish normally and print: "No mode-transition map — re-run /setup to enable automatic board moves."
@@ -167,6 +169,8 @@ git clone https://github.com/the-psi/pai-orbit
 /plugin marketplace add /absolute/path/to/pai-orbit
 /plugin install pai-orbit@the-psi
 ```
+
+Once a release has been published, a checkout's `marketplace.json` points at the release zip, so this installs the last released version, not your checkout. To try local changes, build (`bash plugins/pai-orbit/build.sh`) and load the folder directly: `claude --plugin-dir plugins/pai-orbit/dist/claude-code`.
 
 ### Cursor (plugin — recommended)
 

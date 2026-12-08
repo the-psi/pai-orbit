@@ -30,6 +30,8 @@ git clone https://github.com/the-psi/pai-orbit
 /plugin install pai-orbit@the-psi
 ```
 
+Once a release has been published, a checkout's `marketplace.json` points at the release zip, so this installs the last released version, not your checkout. To try local changes, build and load the folder directly: `claude --plugin-dir plugins/pai-orbit/dist/claude-code`.
+
 After editing anything under `plugins/pai-orbit/core/`, rebuild with:
 
 ```bash

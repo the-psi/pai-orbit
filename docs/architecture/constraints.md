@@ -26,7 +26,7 @@ Last updated: 2026-09-14
 | adapter build.sh | `core/` (read-only) | Another adapter's directory |
 | top-level `build.sh` | `adapters/*/build.sh` | `dist/` directly (never writes there itself) |
 | Claude session (any mode/skill) | `core/`, `dist/`, `docs/` | Silent edits to `dist/` — must go through `core/` + rebuild |
-| Consumer / target project | `plugins/pai-orbit/dist/<tool>/` (via marketplace.json) | `core/` or `adapters/` directly — consumers never point at source |
+| Consumer / target project | `plugins/pai-orbit/dist/<tool>/` (Claude Code: via marketplace.json, which after the first release points at the release zip built from `dist/claude-code/`) | `core/` or `adapters/` directly — consumers never point at source |
 
 ## Cross-cutting Standards
 
