@@ -79,4 +79,4 @@ Both renames avoid ergonomic overlap with Codex's built-in **/plan** and **/revi
 
 ### Skills-list budget
 
-Codex's initial skills list is capped at roughly 2% of the model's context window (~8,000 characters when the context window is unknown). Codex auto-shortens skill descriptions when the initial roster exceeds this budget. pai-orbit ships 20 skills; the adapter's build step already ensures the total description sum stays under 8000 chars, so you should never see runtime truncation. If a description in `/skills` looks cut off, that's Codex's own shortening — the full text still lives in the skill's `SKILL.md`.
+Codex's initial skills list is capped at roughly 2% of the model's context window (~8,000 characters when the context window is unknown). Codex auto-shortens skill descriptions when the initial roster exceeds this budget. The adapter's build step already ensures the total description sum stays under 8000 chars, so you should never see runtime truncation. If a description in `/skills` looks cut off, that's Codex's own shortening — the full text still lives in the skill's `SKILL.md`.
