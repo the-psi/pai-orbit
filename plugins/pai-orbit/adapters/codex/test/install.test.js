@@ -153,7 +153,7 @@ test('new template section/table appended, values untouched, new keys reported (
   const cfg = path.join(p, '.codex/pai-orbit-config.md');
   edit(cfg, (t) => t.slice(0, t.indexOf('## MCP')).replace('Type:', 'Type: MY-BOARD\n# was:'));
   const toml = path.join(p, '.codex/config.toml');
-  edit(toml, (t) => t.replace(/^max_depth = 2\n/m, ''));
+  edit(toml, (t) => t.replace(/^max_depth = 2\n/m, '')); // inside [agents]: an existing table missing one key
 
   const out = install(p, 'update');
 
@@ -161,8 +161,25 @@ test('new template section/table appended, values untouched, new keys reported (
   assert.match(after, /MY-BOARD/);
   assert.match(after, /^## MCP/m);
   assert.match(after, /fill this section in/);
-  assert.doesNotMatch(fs.readFileSync(toml, 'utf8'), /max_depth/, 'existing file not rewritten for a new key');
-  assert.match(out, /new key available: max_depth/);
+  assert.doesNotMatch(fs.readFileSync(toml, 'utf8'), /^max_depth/m, 'existing file not rewritten for a new key');
+  assert.match(out, /new key available: \[agents\] max_depth/);
+});
+
+// #87: old installs have max_threads/max_depth at the top level, where Codex ignores them.
+test('old top-level bounds: [agents] appended once, user lines and values kept (#87)', () => {
+  const p = configuredProject();
+  const toml = path.join(p, '.codex/config.toml');
+  edit(toml, (t) => t.slice(0, t.indexOf('# ── Multi-agent bounds')).replace('sandbox_mode = "workspace-write"\n', 'sandbox_mode = "workspace-write"\nmax_threads = 9\nmax_depth = 2\n'));
+
+  install(p, 'update');
+
+  const after = fs.readFileSync(toml, 'utf8');
+  assert.match(after, /^max_threads = 9$/m, 'old top-level line is kept');
+  assert.equal((after.match(/^\[agents\]$/gm) || []).length, 1);
+  assert.match(after, /^\[agents\]\nmax_threads = 4\nmax_depth = 2\n$/m, 'only the table lines are appended');
+  assert.equal((after.match(/# ── MCP servers/g) || []).length, 1, 'no duplicated comment blocks');
+  install(p, 'update');
+  assert.equal(fs.readFileSync(toml, 'utf8'), after, 'second update changes nothing');
 });
 
 test('AGENTS.md / README.md conflicts keep the developer file, write side-file (AC-4)', () => {
