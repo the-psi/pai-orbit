@@ -1,4 +1,4 @@
-# pai-orbit · v1.15.1
+# pai-orbit · v1.15.2
 
 A structured developer methodology harness for Claude Code, Cursor, GitHub Copilot, and OpenAI Codex (beta) — installed as a plugin in Claude Code and Cursor, and with one command for Copilot and Codex.
 
