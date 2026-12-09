@@ -29,7 +29,7 @@ sequenceDiagram
 ## Decisions
 | # | Decision | Chosen | Why |
 |---|---|---|---|
-| 1 | Orchestrator | Primary session agent | Depth 1; fits Codex `max_depth = 2`; no extra agent |
+| 1 | Orchestrator | Primary session agent | Depth 1; fits Codex `max_depth = 1` (its default); no extra agent |
 | 2 | Change propagation | Return-time **change report** to orchestrator, at every **dependency-layer** boundary (not only stream end) | Works on all adapters; layer checkpoints stop late discovery and rework piling up. Rework needing a redo of finished work → ask user (REQ-5) |
 | 3 | Same-repo conflicts | **File ownership**: code → source, tests → test dirs, docs → `docs/`. A stream needing another's path reports it as a change instead of editing. Merge at end, order code → tests → docs. Claude Code also uses `isolation: "worktree"` (#32) as a safety net | Conflict-free by construction, no worktree needed on Codex/Cursor/Copilot. Shared files (fixtures, config): orchestrator assigns an owner |
 | 4 | Adapters / depth | **Flat model**: orchestrator spawns all task agents; no stream agent has children. Orchestrator keeps open agents at or below the tool's cap, closes finished agents, and holds excess tasks until a slot frees (Codex errors at the cap, it does not queue). No parallel support (Copilot Free) → same layer order, sequential | Full parity (rule 6), no Codex limit change, no rule 7 migration |

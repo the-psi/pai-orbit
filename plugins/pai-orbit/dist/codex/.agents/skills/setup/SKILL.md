@@ -450,7 +450,7 @@ If either is missing, check `.codex/agents/docs-writer.toml` and `.codex/agents/
 
 ### 5. Initialise `.codex/config.toml`
 
-The adapter ships a `.codex/config.toml` template with pai-orbit's default approval policy (`on-request`), sandbox mode (`workspace-write`), and multi-agent bounds (`max_threads=4`, `max_depth=2`; `/build` runs a flat orchestrator within these, spawning task agents directly and closing finished ones). Review these before your first session and adjust if your team runs in a stricter or more permissive posture.
+The adapter ships a `.codex/config.toml` template with pai-orbit's default approval policy (`on-request`), sandbox mode (`workspace-write`), and multi-agent bounds (in the `[agents]` table: `max_threads=4`, `max_depth=1`; `/build` runs a flat orchestrator within these, spawning task agents directly and closing finished ones; `max_depth` is enforced only on Codex's V1 multi-agent runtime, so on V2 the flat shape comes from `/build`'s instructions). Review these before your first session and adjust if your team runs in a stricter or more permissive posture.
 
 Any MCP servers you use (GitHub, Slack, Linear, etc.) can be added to the `[mcp_servers.<name>]` blocks in the same file. pai-orbit ships no MCP integrations by default.
 

@@ -177,20 +177,55 @@ function parseToml(text) {
   return tables;
 }
 
+// Keys that older releases shipped at the top level, where Codex ignores them. They now live in a table.
+const MOVED_KEYS = { agents: ['max_threads', 'max_depth'] };
+// What every earlier release shipped at the top level. An untouched old install has these, and we cannot tell them from a
+// value the user chose, so they are not carried over: the table gets the current default (max_depth 1, Codex's own default).
+const OLD_SHIPPED = { max_threads: 4, max_depth: 2 };
+
 function mergeToml(userText, tplText) {
   const user = parseToml(userText);
   const added = [];
   const newKeys = [];
+  const stale = []; // top-level lines the user still has that Codex ignores
+  const invalid = []; // top-level values we did not carry over because they are not a whole number Codex accepts
+  // Only the file's top level (before the first [table]) counts: a same-named key inside another table is not ours to move.
+  const topLines = user.get('').text.split('\n');
+  const carried = (k) => {
+    const line = topLines.find((l) => new RegExp(`^${k}\\s*=`).test(l));
+    if (!line) return null;
+    // max_threads must be >= 1 (Codex rejects 0); max_depth 0 is a valid "no sub-agents" and is kept.
+    const digits = k === 'max_depth' ? '[0-9]+' : '[1-9][0-9]*';
+    const m = line.match(new RegExp(`^${k}\\s*=\\s*(${digits})\\s*(#.*)?$`));
+    if (!m) invalid.push(k);
+    if (!m || Number(m[1]) === OLD_SHIPPED[k]) return null;
+    return `${k} = ${m[1]}`; // rebuilt from the digits only, never the raw user line
+  };
   let out = userText;
+  // A top-level dotted key (`agents.max_threads = 9`) defines table `agents`; appending `[agents]` would be a duplicate key.
+  const dotted = (name, k) => user.get('').keys.has(`${name}.${k}`);
   for (const [name, tpl] of parseToml(tplText)) {
-    if (!user.has(name)) {
-      out = out.replace(/\n*$/, '\n\n') + tpl.text.replace(/\n*$/, '\n');
+    // `agents = { ... }` (inline table) and `agents.x = ...` (dotted) both define the table too.
+    const inline = Boolean(name) && user.get('').keys.has(name);
+    const defined = user.has(name) || inline || (name && [...user.get('').keys].some((k) => k.startsWith(`${name}.`)));
+    for (const k of MOVED_KEYS[name] || []) if (user.get('').keys.has(k)) stale.push(k);
+    if (!defined) {
+      let text = tpl.text;
+      // carry the user's old top-level value into the new table instead of resetting it to the default
+      for (const k of MOVED_KEYS[name] || []) {
+        const line = carried(k);
+        if (line) text = text.replace(new RegExp(`^${k}\\s*=.*$`, 'm'), () => line);
+      }
+      out = out.replace(/\n*$/, '\n\n') + text.replace(/\n*$/, '\n');
       added.push(`[${name}]`);
     } else {
-      for (const k of tpl.keys) if (!user.get(name).keys.has(k)) newKeys.push(`${name ? `[${name}] ` : ''}${k}`);
+      for (const k of inline ? [] : tpl.keys) { // an inline table's contents are not parsed: say nothing about its keys
+        if (user.has(name) ? user.get(name).keys.has(k) : dotted(name, k)) continue;
+        newKeys.push(`${name ? `[${name}] ` : ''}${k}`);
+      }
     }
   }
-  return { text: out, added, newKeys };
+  return { text: out, added, newKeys, stale, invalid };
 }
 
 // Count lines present in one text but not the other (multiset, order-insensitive).
@@ -242,6 +277,8 @@ function installFile(src, dest, rel, s) {
       const m = mergeToml(user, tpl);
       merged = m;
       for (const k of m.newKeys) s.warnings.push(`${rel}: new key available: ${k}`);
+      for (const k of m.invalid) s.warnings.push(`${rel}: top-level ${k} is not a whole number Codex accepts, so it was not copied into [agents]; the default was used`);
+      for (const k of m.stale) s.warnings.push(`${rel}: top-level ${k} is ignored by Codex (line kept as you wrote it); make sure [agents] has the value you want, then delete this top-level line`);
       for (const w of weakSecuritySettings(m.text)) s.security.push(`${rel}: ${w}`);
     } else {
       merged = appendMissingSections(user, tpl);
