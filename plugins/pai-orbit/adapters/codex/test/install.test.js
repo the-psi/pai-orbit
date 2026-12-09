@@ -184,6 +184,31 @@ test('old top-level bounds: [agents] appended once, user lines and values kept (
   assert.equal(fs.readFileSync(toml, 'utf8'), after, 'second update changes nothing');
 });
 
+test('old top-level bound is carried over only when it is a plain integer, rebuilt from its digits (#87)', () => {
+  const p = configuredProject();
+  const toml = path.join(p, '.codex/config.toml');
+  // a $-pattern in a trailing comment must not be interpreted; a non-number must not be copied (would break loading)
+  edit(toml, (t) => t.slice(0, t.indexOf('# ── Multi-agent bounds')).replace('sandbox_mode = "workspace-write"\n', 'sandbox_mode = "workspace-write"\nmax_threads = 9 # keep $& and $1\nmax_depth = "deep"\n'));
+
+  const out = install(p, 'update');
+
+  const after = fs.readFileSync(toml, 'utf8');
+  assert.match(after, /\n\[agents\]\nmax_threads = 9\nmax_depth = 1\n$/, 'integer carried over as digits only; bad value falls back to the default');
+  assert.match(out, /top-level max_depth is not a whole number >= 1/);
+});
+
+test('a same-named key inside another table is not treated as the old top-level bound (#87)', () => {
+  const p = configuredProject();
+  const toml = path.join(p, '.codex/config.toml');
+  edit(toml, (t) => t.slice(0, t.indexOf('# ── Multi-agent bounds')) + '\n[profiles.fast]\nmax_threads = 7\n');
+
+  const out = install(p, 'update');
+
+  const after = fs.readFileSync(toml, 'utf8');
+  assert.match(after, /\n\[agents\]\nmax_threads = 4\nmax_depth = 1\n$/, 'default used; 7 belongs to [profiles.fast]');
+  assert.doesNotMatch(out, /top-level max_threads is ignored/);
+});
+
 test('dotted agents.* keys count as the [agents] table: no duplicate table appended (#87)', () => {
   const p = configuredProject();
   const toml = path.join(p, '.codex/config.toml');

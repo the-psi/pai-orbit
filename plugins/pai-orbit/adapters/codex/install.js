@@ -185,7 +185,16 @@ function mergeToml(userText, tplText) {
   const added = [];
   const newKeys = [];
   const stale = []; // top-level lines the user still has that Codex ignores
-  const topLine = (k) => userText.split('\n').find((l) => new RegExp(`^${k}\\s*=`).test(l));
+  const invalid = []; // top-level values we did not carry over because they are not a plain positive integer
+  // Only the file's top level (before the first [table]) counts: a same-named key inside another table is not ours to move.
+  const topLines = user.get('').text.split('\n');
+  const carried = (k) => {
+    const line = topLines.find((l) => new RegExp(`^${k}\\s*=`).test(l));
+    if (!line) return null;
+    const m = line.match(new RegExp(`^${k}\\s*=\\s*([1-9][0-9]*)\\s*(#.*)?$`));
+    if (!m) invalid.push(k);
+    return m ? `${k} = ${m[1]}` : null; // rebuilt from the digits only, never the raw user line
+  };
   let out = userText;
   // A top-level dotted key (`agents.max_threads = 9`) defines table `agents`; appending `[agents]` would be a duplicate key.
   const dotted = (name, k) => user.get('').keys.has(`${name}.${k}`);
@@ -195,7 +204,10 @@ function mergeToml(userText, tplText) {
     if (!defined) {
       let text = tpl.text;
       // carry the user's old top-level value into the new table instead of resetting it to the default
-      for (const k of MOVED_KEYS[name] || []) if (topLine(k)) text = text.replace(new RegExp(`^${k}\\s*=.*$`, 'm'), topLine(k));
+      for (const k of MOVED_KEYS[name] || []) {
+        const line = carried(k);
+        if (line) text = text.replace(new RegExp(`^${k}\\s*=.*$`, 'm'), () => line);
+      }
       out = out.replace(/\n*$/, '\n\n') + text.replace(/\n*$/, '\n');
       added.push(`[${name}]`);
     } else {
@@ -205,7 +217,7 @@ function mergeToml(userText, tplText) {
       }
     }
   }
-  return { text: out, added, newKeys, stale };
+  return { text: out, added, newKeys, stale, invalid };
 }
 
 // Count lines present in one text but not the other (multiset, order-insensitive).
@@ -257,6 +269,7 @@ function installFile(src, dest, rel, s) {
       const m = mergeToml(user, tpl);
       merged = m;
       for (const k of m.newKeys) s.warnings.push(`${rel}: new key available: ${k}`);
+      for (const k of m.invalid) s.warnings.push(`${rel}: top-level ${k} is not a whole number >= 1, so it was not copied into [agents]; the default was used`);
       for (const k of m.stale) s.warnings.push(`${rel}: top-level ${k} is ignored by Codex (line kept as you wrote it); make sure [agents] has the value you want, then delete this top-level line`);
       for (const w of weakSecuritySettings(m.text)) s.security.push(`${rel}: ${w}`);
     } else {
