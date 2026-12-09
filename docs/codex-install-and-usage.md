@@ -53,6 +53,10 @@ The installer ends with a summary: preserved, added, migrated, conflicts, backup
 
 Because your `config.toml` is kept as-is, a weak security value you set stays too. When `approval_policy = "never"` or `sandbox_mode = "danger-full-access"` is set at the top level, `update` prints a **Security warnings** block on every run. It never changes the value and still exits 0. Stricter values, missing keys and commented-out lines produce no warning.
 
+**Upgrading to 1.15.2: agent limits.** Earlier releases shipped `max_threads` and `max_depth` at the top level of `.codex/config.toml`, where Codex ignores them (newer Codex prints `max_threads is ignored` at startup). They now live in an `[agents]` table. `update` appends an `[agents]` table (defaults `max_threads = 4`, `max_depth = 1`) to your existing file and changes nothing else, so the limits are now enforced. If you had set your own value at the top level (for example `max_threads = 9`), it is copied into the new table, and the summary notes that the old top-level line is ignored and can be deleted. If you already have an `[agents]` table, or write the keys as `agents.max_threads = ...`, `update` does not add another table: it keeps yours, lists any missing key as "new key available", and still notes a leftover top-level line.
+
+`max_threads` caps how many agents run at once and works on every Codex runtime we tested. `max_depth` caps how deep agents can nest, but only on Codex's V1 multi-agent runtime; the V2 runtime ignores it (Codex source, openai/codex PR #20180). Which runtime a session uses depends on the model and Codex version, so on V2 the "no agent spawns children" rule in `/build` is an instruction to the model, not a Codex limit.
+
 You do not need to re-run `$setup` after an update.
 
 ### Local development install

@@ -177,20 +177,35 @@ function parseToml(text) {
   return tables;
 }
 
+// Keys that older releases shipped at the top level, where Codex ignores them. They now live in a table.
+const MOVED_KEYS = { agents: ['max_threads', 'max_depth'] };
+
 function mergeToml(userText, tplText) {
   const user = parseToml(userText);
   const added = [];
   const newKeys = [];
+  const stale = []; // top-level lines the user still has that Codex ignores
+  const topLine = (k) => userText.split('\n').find((l) => new RegExp(`^${k}\\s*=`).test(l));
   let out = userText;
+  // A top-level dotted key (`agents.max_threads = 9`) defines table `agents`; appending `[agents]` would be a duplicate key.
+  const dotted = (name, k) => user.get('').keys.has(`${name}.${k}`);
   for (const [name, tpl] of parseToml(tplText)) {
-    if (!user.has(name)) {
-      out = out.replace(/\n*$/, '\n\n') + tpl.text.replace(/\n*$/, '\n');
+    const defined = user.has(name) || (name && [...user.get('').keys].some((k) => k.startsWith(`${name}.`)));
+    for (const k of MOVED_KEYS[name] || []) if (user.get('').keys.has(k)) stale.push(k);
+    if (!defined) {
+      let text = tpl.text;
+      // carry the user's old top-level value into the new table instead of resetting it to the default
+      for (const k of MOVED_KEYS[name] || []) if (topLine(k)) text = text.replace(new RegExp(`^${k}\\s*=.*$`, 'm'), topLine(k));
+      out = out.replace(/\n*$/, '\n\n') + text.replace(/\n*$/, '\n');
       added.push(`[${name}]`);
     } else {
-      for (const k of tpl.keys) if (!user.get(name).keys.has(k)) newKeys.push(`${name ? `[${name}] ` : ''}${k}`);
+      for (const k of tpl.keys) {
+        if (user.has(name) ? user.get(name).keys.has(k) : dotted(name, k)) continue;
+        newKeys.push(`${name ? `[${name}] ` : ''}${k}`);
+      }
     }
   }
-  return { text: out, added, newKeys };
+  return { text: out, added, newKeys, stale };
 }
 
 // Count lines present in one text but not the other (multiset, order-insensitive).
@@ -242,6 +257,7 @@ function installFile(src, dest, rel, s) {
       const m = mergeToml(user, tpl);
       merged = m;
       for (const k of m.newKeys) s.warnings.push(`${rel}: new key available: ${k}`);
+      for (const k of m.stale) s.warnings.push(`${rel}: top-level ${k} is ignored by Codex (line kept as you wrote it); make sure [agents] has the value you want, then delete this top-level line`);
       for (const w of weakSecuritySettings(m.text)) s.security.push(`${rel}: ${w}`);
     } else {
       merged = appendMissingSections(user, tpl);
