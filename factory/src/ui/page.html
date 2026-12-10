@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Agentic Factory</title>
-<style>
+<style id="boardcss">
   :root {
     --bg: #f5f6f8; --panel: #ffffff; --ink: #1c2330; --muted: #5d6878; --line: #dfe3ea;
     --accent: #2459d6; --ok: #1a7f4b; --warn: #a15c00; --bad: #b3261e; --person: #7a3fc4;
@@ -70,10 +70,6 @@
   .meta { color: var(--muted); font-size: 12px; margin-top: 6px; display: flex; flex-wrap: wrap; gap: 2px 10px; }
   .meta span { white-space: nowrap; }
   .doing { margin-top: 5px; font-size: 12.5px; color: var(--ink); background: var(--chip); border-radius: 6px; padding: 4px 7px; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-  .live { list-style: none; margin: 0; padding: 0; max-height: 260px; overflow-y: auto; font-size: 12.5px; }
-  .live li { padding: 3px 0; border-bottom: 1px dashed var(--line); overflow-wrap: anywhere; }
-  .live li:first-child { font-weight: 600; }
-  .live time { color: var(--muted); margin-right: 8px; white-space: nowrap; font-weight: 400; }
   .pulse { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); margin-right: 5px; animation: pulse 1.4s infinite; }
   @keyframes pulse { 50% { opacity: .25; } }
   @media (prefers-reduced-motion: reduce) { .pulse { animation: none; } }
@@ -85,20 +81,6 @@
   .ahead h3 { margin: 0; font-size: 16px; overflow-wrap: anywhere; }
   .close { margin-left: auto; font: inherit; background: var(--chip); color: var(--ink); border: 0; border-radius: 6px; padding: 5px 10px; cursor: pointer; }
   .abody { padding: 12px 16px 30px; overflow-y: auto; }
-  .links a { color: var(--accent); margin-right: 14px; overflow-wrap: anywhere; }
-  .kv { display: grid; grid-template-columns: auto 1fr; gap: 3px 12px; margin: 10px 0 14px; }
-  .kv dt { color: var(--muted); } .kv dd { margin: 0; overflow-wrap: anywhere; }
-  .box { background: var(--chip); border-radius: 8px; padding: 9px 11px; margin: 10px 0; }
-  .box h4 { margin: 0 0 5px; font-size: 13px; }
-  .box ol, .box ul { margin: 0; padding-left: 20px; }
-  .tl { list-style: none; margin: 14px 0 0; padding: 0; border-left: 2px solid var(--line); }
-  .tl li { position: relative; padding: 0 0 12px 16px; }
-  .tl li::before { content: ""; position: absolute; left: -6px; top: 5px; width: 10px; height: 10px; border-radius: 50%; background: var(--muted); border: 2px solid var(--panel); }
-  .tl li.work::before { background: var(--accent); } .tl li.ok::before { background: var(--ok); }
-  .tl li.warn::before { background: var(--warn); } .tl li.bad::before { background: var(--bad); } .tl li.person::before { background: var(--person); }
-  .tl time { color: var(--muted); font-size: 12px; margin-right: 8px; white-space: nowrap; }
-  .tl .more { color: var(--muted); font-size: 12.5px; margin-top: 3px; overflow-wrap: anywhere; }
-  .tl details { margin-top: 4px; font-size: 12.5px; } .tl summary { cursor: pointer; color: var(--muted); }
   .legend { color: var(--muted); font-size: 12px; margin: 8px 0 0; }
 
   .me { color: var(--muted); font-size: 12px; }
@@ -113,52 +95,6 @@
   .set .foot { color: var(--muted); font-size: 12.5px; margin-top: 16px; }
   .cta { margin-top: 7px; font-size: 12.5px; font-weight: 600; color: var(--person); }
   .cta.sent { color: var(--muted); font-weight: 500; }
-  /* The review screen: one question, one document, one decision. */
-  .review { position: fixed; inset: 0; background: var(--bg); z-index: 10; display: none; flex-direction: column; }
-  .review.open { display: flex; }
-  .rhead { flex: none; background: var(--panel); border-bottom: 1px solid var(--line); padding: 12px 16px 0; }
-  .rtop { display: flex; align-items: flex-start; gap: 12px; }
-  .rtop .back { font: inherit; background: var(--chip); color: var(--ink); border: 0; border-radius: 6px; padding: 6px 12px; cursor: pointer; white-space: nowrap; }
-  .rtop h2 { margin: 0; font-size: 19px; }
-  .rsub { color: var(--muted); margin-top: 2px; overflow-wrap: anywhere; }
-  .rsub a { color: var(--accent); margin-left: 10px; }
-  .tabs { display: flex; gap: 2px; margin-top: 10px; overflow-x: auto; }
-  .tab { font: inherit; color: var(--muted); background: none; border: 0; border-bottom: 3px solid transparent; padding: 8px 12px; cursor: pointer; white-space: nowrap; }
-  .tab:hover { color: var(--ink); }
-  .tab.on { color: var(--ink); font-weight: 600; border-bottom-color: var(--accent); }
-  .rbody { flex: 1; min-height: 0; overflow-y: auto; padding: 18px 16px 30px; }
-  .sheet { max-width: 880px; margin: 0 auto; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 20px 26px; box-shadow: var(--shadow); }
-  .sheet .path { color: var(--muted); font-size: 12px; margin-bottom: 8px; overflow-wrap: anywhere; }
-  .hint { max-width: 880px; margin: 0 auto 12px; color: var(--muted); }
-  .doc { font-size: 14.5px; line-height: 1.6; overflow-wrap: anywhere; }
-  .doc h2 { font-size: 21px; margin: 0 0 12px; } .doc h3 { font-size: 16.5px; margin: 22px 0 8px; padding-top: 12px; border-top: 1px solid var(--line); }
-  .doc h4, .doc h5, .doc h6 { font-size: 14.5px; margin: 16px 0 6px; }
-  .doc p { margin: 8px 0; } .doc ul, .doc ol { margin: 8px 0; padding-left: 24px; } .doc li { margin: 4px 0; }
-  .doc code { background: var(--chip); border-radius: 4px; padding: 1px 5px; font-size: 13px; font-family: ui-monospace, Consolas, monospace; }
-  .doc pre { background: var(--chip); border-radius: 8px; padding: 10px 12px; overflow-x: auto; } .doc pre code { background: none; padding: 0; }
-  .doc table { border-collapse: collapse; margin: 10px 0; display: block; overflow-x: auto; }
-  .doc th, .doc td { border: 1px solid var(--line); padding: 6px 10px; text-align: left; vertical-align: top; }
-  .doc th { background: var(--chip); }
-  .doc blockquote { margin: 8px 0; padding: 2px 12px; border-left: 3px solid var(--line); color: var(--muted); }
-  .doc hr { border: 0; border-top: 1px solid var(--line); margin: 16px 0; }
-  .item { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; margin: 8px 0; }
-  .item b { display: block; } .item .basis { color: var(--muted); margin-top: 4px; font-size: 13px; }
-  .files { width: 100%; border-collapse: collapse; } .files td { padding: 5px 8px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
-  .files .add { color: var(--ok); white-space: nowrap; text-align: right; } .files .del { color: var(--bad); white-space: nowrap; text-align: right; }
-  .rfoot { flex: none; background: var(--panel); border-top: 1px solid var(--line); padding: 12px 16px; }
-  .rfoot .in { max-width: 880px; margin: 0 auto; }
-  .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-  .who { color: var(--muted); font-size: 12.5px; margin-right: auto; }
-  .btn { font: inherit; font-weight: 600; border-radius: 8px; padding: 9px 18px; cursor: pointer; border: 1px solid var(--line); background: var(--panel); color: var(--ink); }
-  .btn.yes { background: var(--ok); border-color: var(--ok); color: #fff; }
-  .btn.no { color: var(--bad); border-color: var(--bad); }
-  .btn:disabled { opacity: .5; cursor: default; }
-  .rfoot textarea { width: 100%; min-height: 84px; margin: 0 0 10px; font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 9px 11px; resize: vertical; }
-  .rfoot label { display: block; font-weight: 600; margin-bottom: 6px; }
-  .note { padding: 9px 12px; border-radius: 8px; background: var(--chip); }
-  .note.ok { background: color-mix(in srgb, var(--ok) 16%, transparent); color: var(--ok); font-weight: 600; }
-  .note.bad { background: color-mix(in srgb, var(--bad) 14%, transparent); color: var(--bad); }
-
   /* A card's colour is its state. The badge says the same in words, so colour is never the only cue. */
   :root { --needs: #b45309; --working: #2459d6; --queued: #5d6878; --okc: #1a7f4b; --ret: #b3261e; }
   @media (prefers-color-scheme: dark) { :root { --needs: #f0b35a; --working: #7aa2ff; --queued: #9aa6b8; --okc: #58c98b; --ret: #ff8a80; } }
@@ -185,6 +121,156 @@
   .key span { display: inline-flex; align-items: center; gap: 6px; }
   .key i { width: 11px; height: 11px; border-radius: 3px; display: inline-block; }
 </style>
+<!-- The ticket page has its own style sheet. Only one of the two sheets is on at a time (see mode()
+     in the second script), so the board and the ticket page cannot disturb each other's styles. -->
+<style id="ticketcss">
+  :root {
+    --bg: #f4f5f7; --card: #ffffff; --ink: #1c2330; --soft: #5b6676; --line: #dfe3ea;
+    --accent: #2456d6; --needs: #b45309; --needs-bg: #fff4e0; --ok: #17803d; --ok-bg: #e6f5ec;
+    --agent: #5b3fc4; --agent-bg: #efeafd; --you: #2456d6; --you-bg: #e7eefc; --grey-bg: #eceff3;
+    --bad: #a3261d; --bad-bg: #fdecea;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 "Segoe UI", system-ui, sans-serif; }
+  button { font: inherit; cursor: pointer; }
+  a { color: var(--accent); }
+  [hidden] { display: none !important; }
+  .wrap { max-width: 900px; margin: 0 auto; padding: 0 16px; }
+  .full { padding: 0 16px; }
+
+  /* zone 1: where it is */
+  /* stays at the top of the window while the page scrolls */
+  .head { background: var(--card); border-bottom: 1px solid var(--line); padding: 10px 0; position: sticky; top: 0; z-index: 5; box-shadow: 0 2px 8px rgba(0, 0, 0, .05); }
+  .toprow { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .links { display: flex; gap: 12px; font-size: 13px; }
+  .crumb { color: var(--soft); font-size: 13px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .backbtn { background: var(--grey-bg); border: none; border-radius: 6px; padding: 5px 10px; font-weight: 600; }
+  .head h1 { font-size: 18px; margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* progress line: dots joined by a line, like the board card, with the step names under them */
+  .steps { display: flex; max-width: 760px; margin: 12px auto 0; }
+  .why { text-align: center; font-size: 13px; color: var(--soft); margin-top: 6px; }
+  .why:empty { display: none; }
+  .step { flex: 1 1 0; position: relative; text-align: center; font-size: 12px; color: var(--soft); }
+  /* the line runs from the dot before to this dot; green once this step is reached */
+  .step::before { content: ''; position: absolute; top: 8px; left: -50%; width: 100%; height: 2px; background: var(--line); }
+  .step:first-child::before { display: none; }
+  .step .dot { position: relative; z-index: 1; display: block; width: 18px; height: 18px; margin: 0 auto 4px; border-radius: 50%; background: #fff; border: 2px solid var(--line); color: #fff; font-size: 11px; line-height: 14px; font-weight: 700; text-align: center; }
+  .step small { display: block; font-size: 11px; font-weight: 400; }
+  .step.done::before, .step.now::before, .step.stop::before { background: var(--ok); }
+  .step.done { color: var(--ok); }
+  .step.done .dot { background: var(--ok); border-color: var(--ok); }
+  .step.now { color: var(--ink); font-weight: 700; }
+  .step.now .dot { border: 5px solid var(--ink); animation: pulse 1.6s ease-out infinite; }
+  @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(28, 35, 48, .45); } 70% { box-shadow: 0 0 0 9px rgba(28, 35, 48, 0); } 100% { box-shadow: 0 0 0 0 rgba(28, 35, 48, 0); } }
+  @media (prefers-reduced-motion: reduce) { .step.now .dot { animation: none; } }
+  .step.stop { color: var(--bad); font-weight: 700; }
+  .step.stop .dot { background: var(--bad); border-color: var(--bad); }
+  /* the ticket's state, as a pill beside the title */
+  .now-line { border-radius: 999px; padding: 3px 12px; font-size: 13px; font-weight: 600; white-space: nowrap; background: var(--grey-bg); }
+  .now-line.needs { background: var(--needs-bg); color: var(--needs); }
+  .now-line.working { background: var(--you-bg); color: var(--you); }
+  .now-line.done { background: var(--ok-bg); color: var(--ok); }
+  .now-line.returned { background: var(--bad-bg); color: var(--bad); }
+  .meta { color: var(--soft); font-size: 13px; margin-left: auto; display: flex; gap: 16px; flex-wrap: wrap; }
+
+  /* zone 2: what you must do */
+  section.box { background: var(--card); border: 1px solid var(--line); border-radius: 10px; margin-top: 16px; padding: 16px 18px; }
+  section.box.todo { border-color: #e9b866; }
+  section.box > h2 { font-size: 16px; margin: 0 0 4px; }
+  .help { color: var(--soft); font-size: 13px; margin: 0 0 10px; }
+  .facts2 { margin: 6px 0 12px; padding: 0; list-style: none; }
+  .facts2 li { padding: 3px 0; }
+  .acts { display: flex; gap: 8px; flex-wrap: wrap; }
+  .dec { border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; margin-top: 10px; }
+  .dec.open { border-color: #e9b866; background: #fffcf5; }
+  .dec .top { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+  .dec .num { font-weight: 700; color: var(--soft); min-width: 34px; }
+  .dec .q { font-weight: 600; flex: 1 1 300px; }
+  .pill { font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: 999px; white-space: nowrap; }
+  .pill.open { background: var(--needs-bg); color: var(--needs); }
+  .pill.you { background: var(--you-bg); color: var(--you); }
+  .pill.agent { background: var(--agent-bg); color: var(--agent); }
+  .sub { color: var(--soft); font-size: 13px; margin: 6px 0 0 44px; }
+  .opts { margin: 10px 0 0 44px; display: flex; flex-direction: column; gap: 6px; }
+  .opt { text-align: left; background: #fff; border: 1px solid var(--line); border-radius: 7px; padding: 8px 12px; display: flex; gap: 10px; align-items: center; }
+  .opt:hover { border-color: var(--accent); }
+  .opt.sel { border-color: var(--accent); background: var(--you-bg); font-weight: 600; }
+  .opt .dot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid #9aa5b5; flex: none; }
+  .opt.sel .dot { border-color: var(--accent); background: var(--accent); box-shadow: inset 0 0 0 2px #fff; }
+  .opt .rec { margin-left: auto; flex: none; font-size: 11px; font-weight: 600; color: var(--agent); background: var(--agent-bg); border-radius: 10px; padding: 2px 9px; }
+  .suggest { margin: 8px 0 0 44px; font-size: 13px; color: var(--agent); background: var(--agent-bg); border-radius: 7px; padding: 7px 12px; }
+  .suggest b { font-weight: 600; }
+  .note { margin: 8px 0 0 44px; }
+  .note input, .backbox textarea { width: 100%; border: 1px solid var(--line); border-radius: 7px; padding: 8px 10px; font: inherit; background: #fff; }
+  .linkbtn { background: none; border: none; color: var(--accent); padding: 0; font-size: 13px; text-decoration: underline; margin: 6px 0 0 44px; }
+
+  /* zone 3: details, one row each */
+  section.box.rows { padding: 4px 0; }
+  .row { display: flex; gap: 12px; align-items: center; width: 100%; text-align: left; background: none; border: none; border-top: 1px solid var(--line); padding: 13px 18px; }
+  .row:first-child { border-top: none; }
+  .row:hover { background: #f8f9fb; }
+  .row .name { font-weight: 600; width: 170px; flex: none; }
+  .row .sum { flex: 1; color: var(--soft); font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .row .go { color: var(--accent); font-weight: 600; font-size: 13px; white-space: nowrap; }
+
+  /* the side reader */
+  .shade { position: fixed; inset: 0; background: rgba(20, 26, 38, .35); z-index: 10; }
+  .reader { position: fixed; top: 0; right: 0; bottom: 0; width: min(820px, 64vw); background: var(--card); border-left: 1px solid var(--line); box-shadow: -8px 0 24px rgba(0,0,0,.12); z-index: 20; display: flex; flex-direction: column; }
+  .reader .rh { display: flex; gap: 12px; align-items: center; padding: 14px 18px 10px; }
+  .reader .rh h2 { font-size: 18px; margin: 0; flex: 1; }
+  .closebtn { background: var(--grey-bg); border: none; border-radius: 6px; padding: 6px 12px; font-weight: 600; }
+  .tabs { display: flex; gap: 4px; flex-wrap: wrap; border-bottom: 1px solid var(--line); padding: 0 14px; }
+  .tab { background: none; border: none; border-bottom: 3px solid transparent; padding: 6px 10px; color: var(--soft); }
+  .tab.on { color: var(--ink); font-weight: 600; border-bottom-color: var(--accent); }
+  .rbody { flex: 1; overflow-y: auto; padding: 14px 18px 180px; }
+  .path { font-family: Consolas, monospace; font-size: 12px; color: var(--soft); margin-bottom: 8px; }
+  .doc { font-size: 14px; }
+  .doc h2, .doc h3, .doc h4, .doc h5 { margin: 14px 0 4px; font-size: 15px; }
+  .doc p { margin: 6px 0; }
+  .doc code { background: var(--grey-bg); border-radius: 4px; padding: 0 4px; font-size: 13px; }
+  .doc pre { background: var(--grey-bg); border-radius: 6px; padding: 10px; overflow-x: auto; }
+  .doc pre code { background: none; padding: 0; }
+  .doc table { border-collapse: collapse; margin: 8px 0; }
+  .doc th, .doc td { border: 1px solid var(--line); padding: 4px 8px; text-align: left; }
+  .doc blockquote { margin: 6px 0; padding-left: 10px; border-left: 3px solid var(--line); color: var(--soft); }
+  .okn { background: var(--ok-bg); color: var(--ok); border-radius: 8px; padding: 8px 12px; font-weight: 600; }
+  .badn { background: var(--bad-bg); color: var(--bad); border-radius: 8px; padding: 8px 12px; font-weight: 600; }
+  ul.crit { list-style: none; margin: 0; padding: 0; }
+  ul.crit li { padding: 9px 4px; border-top: 1px solid var(--line); }
+  ul.crit li:first-child { border-top: none; }
+  ol.acts { list-style: none; margin: 6px 0 0; padding: 0; max-height: 260px; overflow-y: auto; font-size: 13px; }
+  ol.acts time { color: var(--soft); margin-right: 8px; }
+  ol.hist { list-style: none; margin: 0; padding: 0; }
+  ol.hist li { padding: 8px 0; border-top: 1px solid var(--line); }
+  ol.hist li:first-child { border-top: none; }
+  ol.hist time { color: var(--soft); font-size: 12px; display: inline-block; min-width: 130px; }
+  ol.hist .more { color: var(--soft); font-size: 13px; margin-left: 134px; }
+  ol.hist details { margin-left: 134px; font-size: 13px; }
+  .live { background: var(--you-bg); border-radius: 8px; padding: 10px 14px; margin-bottom: 10px; font-size: 13px; }
+  h3.grp { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--soft); margin: 18px 0 0; }
+  h3.grp:first-child { margin-top: 0; }
+
+  /* the bar with the buttons: always visible, also above the reader */
+  .spacer { height: 130px; }
+  .bar { position: fixed; left: 0; right: 0; bottom: 0; background: var(--card); border-top: 1px solid var(--line); box-shadow: 0 -4px 14px rgba(0,0,0,.08); z-index: 30; }
+  .bar .in { max-width: 900px; margin: 0 auto; padding: 12px 16px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .bar .say { flex: 1 1 240px; font-size: 14px; }
+  .bar .say small { display: block; color: var(--soft); }
+  .btn { border-radius: 8px; padding: 9px 16px; border: 1px solid var(--line); background: #fff; font-weight: 600; text-decoration: none; color: var(--ink); }
+  .btn.yes { background: var(--ok); border-color: var(--ok); color: #fff; }
+  .btn.no { color: var(--bad); border-color: #e3b4b0; }
+  .btn.read { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+  .backbox { width: 100%; }
+  .toast { background: var(--ok-bg); color: var(--ok); border-radius: 8px; padding: 10px 14px; font-weight: 600; width: 100%; }
+  .err { background: var(--bad-bg); color: var(--bad); border-radius: 8px; padding: 8px 12px; width: 100%; }
+  @media (max-width: 700px) {
+    .sub, .opts, .note, .suggest, .linkbtn { margin-left: 0; }
+    ol.hist .more, ol.hist details { margin-left: 0; }
+    .reader { width: 100%; }
+    .row .name { width: 120px; }
+  }
+</style>
 </head>
 <body>
 <header>
@@ -210,26 +296,49 @@
   <div class="board" id="board"></div>
   <p class="legend">A ticket marked "Review" is waiting for a person. Open it to read what is being asked and decide. Every decision is also written on the ticket.</p>
 </main>
+<!-- The Settings panel. -->
 <aside id="panel" aria-hidden="true">
   <div class="ahead"><div><div class="id" id="pid"></div><h3 id="ptitle"></h3></div><button class="close" id="close">Close</button></div>
   <div class="abody" id="pbody"></div>
 </aside>
-<section class="review" id="review" aria-hidden="true">
-  <div class="rhead">
-    <div class="rtop">
-      <button class="back" id="rback">← Board</button>
-      <div><h2 id="rtitle"></h2><div class="rsub" id="rsub"></div></div>
+<!-- The ticket page: one ticket, opened from a card (#t=<id>) or after sign-in (#review=<id>). -->
+<div id="ticketView" hidden>
+  <div class="head"><div class="full">
+    <div class="toprow">
+      <div class="crumb" id="crumb"></div>
+      <h1 id="ttitle"></h1>
+      <div class="links" id="links"></div>
+      <div class="now-line" id="now"></div>
+      <div class="meta" id="meta"></div>
     </div>
-    <div class="tabs" id="rtabs" role="tablist"></div>
+    <div class="steps" id="steps"></div>
+    <div class="why" id="nowWhy"></div>
+  </div></div>
+  <div class="wrap">
+    <section class="box todo" id="todo" hidden>
+      <h2 id="todoTitle"></h2>
+      <p class="help" id="todoHelp"></p>
+      <div id="todoBody"></div>
+    </section>
+    <section class="box rows" id="rows"></section>
+    <div class="spacer"></div>
   </div>
-  <div class="rbody" id="rbody"></div>
-  <div class="rfoot"><div class="in" id="rfoot"></div></div>
-</section>
+  <div class="shade" id="shade" hidden></div>
+  <aside class="reader" id="reader" hidden>
+    <div class="rh"><h2 id="rdTitle"></h2><button class="closebtn" id="rdClose" type="button">✕ Close</button></div>
+    <div class="tabs" id="rdTabs" hidden></div>
+    <div class="rbody" id="rdBody"></div>
+  </aside>
+  <div class="bar"><div class="in" id="bar"></div></div>
+</div>
+
 <script>
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
-  var openId = null;
+  // ticket id -> the "waiting since" time a decision was sent for. The ticket page fills it, so
+  // the card can say the decision is recorded.
+  var decided = window.factoryDecided = {};
 
   function el(tag, cls, text) {
     var n = document.createElement(tag);
@@ -334,7 +443,7 @@
       var sent = decided[t.id] && decided[t.id] === t.waitingSince;
       c.appendChild(el('div', sent ? 'cta sent' : 'cta', sent ? 'Your decision is recorded. The factory will act shortly.' : (t.youCanDecide ? 'Review and decide →' : 'Open the review →')));
     }
-    c.addEventListener('click', function () { if (t.needsPerson) openReview(t.id); else openTicket(t.id); });
+    c.addEventListener('click', function () { location.hash = '#t=' + encodeURIComponent(t.id); });
     return c;
   }
 
@@ -355,79 +464,11 @@
     });
   }
 
-  function renderTicket(d) {
-    var t = d.ticket;
-    $('pid').textContent = '#' + t.id + ' · ' + t.state;
-    $('ptitle').textContent = t.title || '(no title)';
-    var b = $('pbody'); b.textContent = '';
-    var links = el('div', 'links');
-    var a1 = safeLink(t.url, 'Open the ticket'); if (a1) links.appendChild(a1);
-    var a2 = safeLink(t.pr, 'Open the pull request'); if (a2) links.appendChild(a2);
-    if (links.childNodes.length) b.appendChild(links);
-
-    var kv = el('dl', 'kv');
-    function row(k, v) { if (v === '' || v === undefined || v === null) return; kv.appendChild(el('dt', null, k)); kv.appendChild(el('dd', null, v)); }
-    row('Stage', t.stage);
-    row('Started as', t.startedGroomed ? 'An already groomed ticket (starts at design)' : 'A raw ticket (the factory grooms it)');
-    row('Cost so far', money(t.costUsd));
-    var per = Object.keys(d.stageCost || {}).map(function (k) { return k + ' ' + Number(d.stageCost[k]).toFixed(2); }).join(' · ');
-    row('Cost by stage', per);
-    row('Agent time', t.activeMinutes ? t.activeMinutes + ' min' : '');
-    row('Branch', t.branch);
-    row('Waiting for', t.waitingFor ? t.waitingFor + ' · ' + ago(t.waitingSince) : '');
-    row('Reason', t.reason);
-    b.appendChild(kv);
-
-    if (d.activity && d.activity.length) {
-      var lv = el('div', 'box'); lv.appendChild(el('h4', null, 'What the agent is doing now (' + t.stage + ', ' + d.activity.length + ' steps so far)'));
-      var ll = el('ol', 'live');
-      d.activity.slice().reverse().forEach(function (x) { var li = el('li'); li.appendChild(el('time', null, new Date(x.at).toLocaleTimeString())); li.appendChild(document.createTextNode(x.text)); ll.appendChild(li); });
-      lv.appendChild(ll); b.appendChild(lv);
-    } else if (t.workingSince) {
-      b.appendChild(el('div', 'box', 'The agent has started ' + t.stage + '. Its first step will appear here in a moment.'));
-    }
-
-    if (t.questions && t.questions.length) {
-      var q = el('div', 'box'); q.appendChild(el('h4', null, 'Questions waiting for an answer on the ticket'));
-      var ol = el('ol'); t.questions.forEach(function (x) { ol.appendChild(el('li', null, x)); }); q.appendChild(ol); b.appendChild(q);
-    }
-
-    var tl = el('ol', 'tl');
-    d.timeline.slice().reverse().forEach(function (e) {
-      var li = el('li', e.kind);
-      li.appendChild(el('time', null, clock(e.at)));
-      li.appendChild(document.createTextNode(e.text));
-      var extra = [];
-      if (e.seconds !== undefined) extra.push(e.seconds + 's');
-      if (e.costUsd !== undefined) extra.push(money(e.costUsd));
-      if (extra.length) li.appendChild(el('div', 'more', extra.join(' · ')));
-      if (e.summary) { var ds = el('details'); ds.appendChild(el('summary', null, 'What the agent reported')); ds.appendChild(el('div', 'more', e.summary)); li.appendChild(ds); }
-      if (e.assumptions.length) {
-        var da = el('details'); da.appendChild(el('summary', null, e.assumptions.length + ' decision(s) taken without a person'));
-        var ul = el('ul'); e.assumptions.forEach(function (x) { ul.appendChild(el('li', null, (x.decision || '') + ' — based on: ' + (x.basis || ''))); });
-        da.appendChild(ul); li.appendChild(da);
-      }
-      if (e.questions.length) {
-        var dq = el('details'); dq.appendChild(el('summary', null, 'The questions'));
-        var oq = el('ol'); e.questions.forEach(function (x) { oq.appendChild(el('li', null, (x.question || '') + (x.why ? ' — ' + x.why : ''))); });
-        dq.appendChild(oq); li.appendChild(dq);
-      }
-      tl.appendChild(li);
-    });
-    b.appendChild(tl);
-  }
-
-  function openTicket(id) {
-    openId = id;
-    $('panel').classList.add('open'); $('panel').setAttribute('aria-hidden', 'false');
-    loadTicket();
-  }
-  function closePanel() { openId = null; $('panel').classList.remove('open'); $('panel').setAttribute('aria-hidden', 'true'); }
+  function closePanel() { $('panel').classList.remove('open'); $('panel').setAttribute('aria-hidden', 'true'); }
   $('close').addEventListener('click', closePanel);
 
   // Settings: how this factory is set up. Read only; changing it means editing the config file.
   function openSettings() {
-    openId = null;
     $('pid').textContent = 'Settings';
     $('ptitle').textContent = 'How this factory is set up';
     var b = $('pbody'); b.textContent = 'Loading…';
@@ -463,17 +504,47 @@
   $('setbtn').addEventListener('click', openSettings);
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closePanel(); });
 
-  function loadTicket() {
-    if (!openId) return;
-    fetch('/api/tickets/' + encodeURIComponent(openId), { cache: 'no-store' })
-      .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (d) { if (d && openId === d.ticket.id) renderTicket(d); })
-      .catch(function () {});
+  function load() {
+    fetch('/api/overview', { cache: 'no-store' })
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function (o) {
+        $('project').textContent = o.project;
+        var me = $('me'); me.textContent = o.signedInAs ? 'Signed in as ' + o.signedInAs + ' · ' : 'Looking only · ';
+        var sw = el('a', null, o.signedInAs ? 'switch' : 'sign in to decide'); sw.href = '/signin'; sw.style.color = 'var(--accent)'; me.appendChild(sw);
+        $('updated').textContent = 'Updated ' + new Date(o.generatedAt).toLocaleTimeString();
+        renderFacts(o); renderBanners(o); renderBoard(o);
+      })
+      .catch(function (err) {
+        var b = $('banners'); b.textContent = '';
+        b.appendChild(el('div', 'banner error', 'Cannot reach the factory (' + err.message + '). Showing the last known state.'));
+      });
   }
-
-
-  // ---------------------------------------------------------------- review screen
-  var decided = {};   // ticket id -> the "waiting since" time the decision was sent for
+  load();
+  setInterval(load, 5000);
+})();
+</script>
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined && text !== null) n.textContent = text; return n; }
+  function clear(n) { n.textContent = ''; return n; }
+  function money(n) { return 'USD ' + Number(n || 0).toFixed(2); }
+  function ago(iso) {
+    if (!iso) return '';
+    var s = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 1000));
+    if (s < 60) return s + ' s';
+    if (s < 3600) return Math.round(s / 60) + ' min';
+    if (s < 172800) return (s / 3600).toFixed(1) + ' h';
+    return Math.round(s / 86400) + ' days';
+  }
+  function clock(iso) { var d = new Date(iso); return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ' ' + d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }); }
+  function safeLink(url, label) {
+    if (!/^https?:\/\//i.test(url || '')) return null;
+    var a = el('a', null, label); a.href = url; a.target = '_blank'; a.rel = 'noopener noreferrer'; return a;
+  }
+  function getJson(u) { return fetch(u, { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }); }
+  function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
 
   // A small Markdown reader. It builds page elements directly, so text from a ticket or a
   // document can never run as code.
@@ -533,10 +604,7 @@
           if (!m2) break;
           var txt = m2[3]; i += 1;
           while (i < lines.length && /^\s+\S/.test(lines[i]) && !/^\s*([-*]|\d+[.)])\s+/.test(lines[i])) { txt += ' ' + lines[i].trim(); i += 1; }
-          txt = txt.replace(/^\[ \]\s*/, '☐ ').replace(/^\[[xX]\]\s*/, '☑ ');
-          var item = el('li'); inline(item, txt);
-          if (m2[1].length >= 2) item.style.marginLeft = Math.min(4, Math.floor(m2[1].length / 2)) * 18 + 'px';
-          list.appendChild(item);
+          var item = el('li'); inline(item, txt); list.appendChild(item);
         }
         out.appendChild(list); continue;
       }
@@ -546,214 +614,454 @@
     }
     return out;
   }
+  function withPath(node, pathText) { var w = el('div'); if (pathText) w.appendChild(el('div', 'path', pathText)); w.appendChild(node); return w; }
 
-  function sheet(node, pathText) {
-    var sh = el('div', 'sheet');
-    if (pathText) sh.appendChild(el('div', 'path', pathText));
-    sh.appendChild(node);
-    return sh;
-  }
-  function hint(text) { return el('p', 'hint', text); }
+  // ------------------------------------------------------------------ ticket page
+  // What the person has typed, picked or opened. Kept across refreshes while the same request waits.
+  function freshView(id) { return { id: id, sig: '', since: '', picks: {}, notes: {}, back: '', backOpen: false, sent: '', tab: '', reader: '', error: '' }; }
+  var view = freshView(null);
+  var cur = null;   // the data on screen: { d, r, decs, crit, tabs }
 
-  function decisionsView(d) {
-    var wrap = el('div');
-    if (!d.reports.length) { wrap.appendChild(sheet(el('p', null, 'The agent left no report for this step.'))); return wrap; }
-    d.reports.forEach(function (r) {
-      var box = el('div');
-      box.appendChild(el('h3', null, 'Stage: ' + r.stage));
-      if (r.summary) box.appendChild(el('p', null, r.summary));
-      if (r.assumptions.length) {
-        box.appendChild(el('h4', null, r.assumptions.length + (r.assumptions.length === 1 ? ' decision' : ' decisions') + ' taken without asking a person'));
-        r.assumptions.forEach(function (a) {
-          var it = el('div', 'item');
-          it.appendChild(el('b', null, a.decision || ''));
-          it.appendChild(el('div', 'basis', 'Based on: ' + (a.basis || 'not stated')));
-          box.appendChild(it);
-        });
-      } else {
-        box.appendChild(el('p', 'basis', 'It reported no decisions of its own for this stage.'));
+  function decisionsOf(d, r) {
+    var list = [];
+    var tl = d.timeline;
+    if (r.ask && r.ask.kind === 'answer') r.questions.forEach(function (q, i) { list.push({ state: 'open', q: q.question || '', why: q.why || '', opts: q.options || [], rec: q.recommended || '', recWhy: q.recommendedBecause || '', qi: i }); });
+    // Earlier rounds of questions that a person answered. A round that was asked again is left out.
+    for (var i = 0; i < tl.length; i += 1) {
+      var e = tl[i];
+      if (e.type !== 'question' || !e.questions.length) continue;
+      var answer = null, askedAgain = false, finished = false;
+      for (var j = i + 1; j < tl.length; j += 1) {
+        if (!answer && tl[j].type === 'answered') { answer = tl[j]; continue; }
+        if (!answer) continue;
+        if (tl[j].type === 'stage_end' && /^Agent finished/.test(tl[j].text)) { finished = true; break; }
+        if (tl[j].type === 'question') { askedAgain = true; break; }
       }
-      var doc = el('div', 'doc'); doc.appendChild(box);
-      wrap.appendChild(sheet(doc));
-    });
-    return wrap;
-  }
-
-  function changesView(d) {
-    var wrap = el('div', 'doc');
-    var pr = safeLink(d.ticket.pr, 'Open the pull request to read the code');
-    if (pr) { var p1 = el('p'); p1.appendChild(pr); wrap.appendChild(p1); }
-    if (!d.changes.length) { wrap.appendChild(el('p', null, 'The list of changed files is not available here. Use the pull request.')); return sheet(wrap); }
-    var add = 0, del = 0; d.changes.forEach(function (c) { add += c.added; del += c.removed; });
-    wrap.appendChild(el('p', null, d.changes.length + ' files changed: ' + add + ' lines added, ' + del + ' removed.'));
-    var t = el('table', 'files');
-    d.changes.forEach(function (c) { var r = el('tr'); r.appendChild(el('td', null, c.path)); r.appendChild(el('td', 'add', '+' + c.added)); r.appendChild(el('td', 'del', '−' + c.removed)); t.appendChild(r); });
-    wrap.appendChild(t);
-    return sheet(wrap);
-  }
-
-  function questionsView(d) {
-    var wrap = el('div', 'doc');
-    wrap.appendChild(el('p', null, 'The agent stopped because it will not guess. Answer below and it continues from where it stopped.'));
-    d.questions.forEach(function (q, i) {
-      var it = el('div', 'item');
-      it.appendChild(el('b', null, (i + 1) + '. ' + (q.question || '')));
-      if (q.why) it.appendChild(el('div', 'basis', 'Why it matters: ' + q.why));
-      if (q.options && q.options.length) it.appendChild(el('div', 'basis', 'Suggested options: ' + q.options.join(' · ')));
-      if (q.recommended) it.appendChild(el('div', 'basis', 'The agent would choose: ' + q.recommended + (q.recommendedBecause ? ' (' + q.recommendedBecause + ')' : '') + '. This is a suggestion only; your answer decides.'));
-      wrap.appendChild(it);
-    });
-    return sheet(wrap);
-  }
-
-  function independentView(ir) {
-    var wrap = el('div', 'doc');
-    var head = el('div', ir.unresolved ? 'note bad' : 'note ok', ir.unresolved
-      ? 'The independent reviewer still asks for changes after ' + ir.round + ' round(s). You decide whether to approve anyway or send it back.'
-      : 'The independent reviewer approved this change' + (ir.round > 1 ? ' after ' + (ir.round - 1) + ' round(s) of fixes.' : '.'));
-    wrap.appendChild(head);
-    wrap.appendChild(el('p', 'basis', 'A second opinion from an agent that did not write the change and could not edit it (' + ir.model + '). It does not replace your approval.'));
-    if (ir.summary) wrap.appendChild(el('p', null, ir.summary));
-    if (!ir.findings.length) wrap.appendChild(el('p', null, 'It raised no findings.'));
-    ir.findings.forEach(function (f) {
-      var it = el('div', 'item');
-      it.appendChild(el('b', null, (f.severity === 'blocking' ? 'Blocking' : 'Note') + (f.file ? ' · ' + f.file : '')));
-      it.appendChild(el('div', null, f.text || ''));
-      wrap.appendChild(it);
-    });
-    return sheet(wrap);
-  }
-
-  function releaseView(d) {
-    var wrap = el('div', 'doc');
-    wrap.appendChild(el('p', null, 'The change is merged. Approving runs the project\'s release steps up to the level "' + d.releaseLevel + '".'));
-    wrap.appendChild(el('p', null, d.releaseLevel === 'tag' ? 'At this level the factory runs the tests and creates a version tag. Nothing is deployed.' : 'At this level the factory deploys to ' + d.releaseLevel + '.'));
-    var pr = safeLink(d.ticket.pr, 'See what was merged'); if (pr) { var p1 = el('p'); p1.appendChild(pr); wrap.appendChild(p1); }
-    return sheet(wrap);
-  }
-
-  function renderReview(d) {
-    var t = d.ticket, ask = d.ask;
-    $('rtitle').textContent = ask ? ask.title : 'Nothing is waiting on this ticket';
-    var sub = $('rsub'); sub.textContent = '#' + t.id + ' · ' + (t.title || '') + ' · ' + money(t.costUsd) + ' so far' + (ask ? ' · waiting ' + ago(ask.since) : '');
-    var a1 = safeLink(t.url, 'Ticket'); if (a1) sub.appendChild(a1);
-    var a2 = safeLink(t.pr, 'Pull request'); if (a2) sub.appendChild(a2);
-
-    // Tabs: the thing to decide on first, everything else one click away.
-    var tabs = [];
-    if (ask && ask.kind === 'answer') tabs.push({ name: 'Questions (' + d.questions.length + ')', make: function () { return questionsView(d); } });
-    if (d.document) tabs.push({ name: d.document.name, make: function () { return sheet(md(d.document.text), d.document.path); } });
-    if (ask && ask.gate === 'merge') tabs.push({ name: 'Changed files (' + d.changes.length + ')', make: function () { return changesView(d); } });
-    if (d.independentReview) {
-      var ir = d.independentReview;
-      tabs.push({ name: 'Independent review (' + (ir.unresolved ? 'changes requested' : 'approved') + ')', make: function () { return independentView(ir); } });
+      if (!answer || (askedAgain && !finished)) continue;
+      (function (ans) {
+        e.questions.forEach(function (q) { list.push({ state: 'you', q: q.question || '', basis: ans.text + ' on ' + clock(ans.at) + '. The full reply is in the document "Answers so far".' }); });
+      })(answer);
     }
-    if (ask && ask.gate === 'release') tabs.push({ name: 'What will be released', make: function () { return releaseView(d); } });
-    var count = 0; d.reports.forEach(function (r) { count += r.assumptions.length; });
-    if (d.reports.length) tabs.push({ name: "Agent's decisions (" + count + ')', make: function () { return decisionsView(d); } });
-    d.otherDocuments.forEach(function (doc) { tabs.push({ name: doc.name, make: function () { return sheet(md(doc.text), doc.path); } }); });
-    if (d.ticketText) tabs.push({ name: 'Ticket', make: function () { return sheet(md(d.ticketText)); } });
-    if (!tabs.length) tabs.push({ name: 'Details', make: function () { return sheet(el('p', null, 'There is nothing to review for this ticket right now.')); } });
-
-    var bar = $('rtabs'); bar.textContent = '';
-    function show(ix) {
-      Array.prototype.forEach.call(bar.children, function (b, j) { b.className = j === ix ? 'tab on' : 'tab'; });
-      var body = $('rbody'); body.textContent = ''; body.appendChild(tabs[ix].make()); body.scrollTop = 0;
-    }
-    tabs.forEach(function (tab, ix) { var b = el('button', 'tab', tab.name); b.type = 'button'; b.addEventListener('click', function () { show(ix); }); bar.appendChild(b); });
-    show(0);
-    renderFooter(d);
-  }
-
-  function renderFooter(d) {
-    var f = $('rfoot'); f.textContent = '';
-    var t = d.ticket, ask = d.ask;
-    if (!ask) { f.appendChild(el('div', 'note', 'Nothing is waiting for a decision on this ticket.')); return; }
-    if (decided[t.id] && decided[t.id] === ask.since) { f.appendChild(el('div', 'note ok', 'Your decision is recorded. The factory acts on it at its next pass, usually within a minute.')); return; }
-    if (!d.permission.can) {
-      var n = el('div', 'note', d.permission.why);
-      if (d.permission.signIn) {
-        var si = el('a', 'btn yes', 'Sign in with your name'); si.href = '/signin?ticket=' + encodeURIComponent(t.id);
-        si.style.marginLeft = '12px'; si.style.textDecoration = 'none'; si.style.display = 'inline-block';
-        n.appendChild(si);
-      }
-      if (ask.gate === 'merge') { var pr = safeLink(t.pr, ' Open the pull request'); if (pr) n.appendChild(pr); }
-      f.appendChild(n); return;
-    }
-    var msg = el('div'); f.appendChild(msg);
-    function send(kind, text, buttons) {
-      buttons.forEach(function (b) { b.disabled = true; });
-      fetch('/api/tickets/' + encodeURIComponent(t.id) + '/decision', {
-        method: 'POST', headers: { 'content-type': 'application/json', 'x-factory-action': 'decide' },
-        body: JSON.stringify({ kind: kind, text: text || '' }),
-      }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
-        .then(function (res) {
-          if (!res.ok) { msg.textContent = ''; msg.appendChild(el('div', 'note bad', res.j.error || 'That did not work.')); buttons.forEach(function (b) { b.disabled = false; }); return; }
-          decided[t.id] = ask.since; renderFooter(d);
-        })
-        .catch(function () { msg.textContent = ''; msg.appendChild(el('div', 'note bad', 'The factory could not be reached. Try again.')); buttons.forEach(function (b) { b.disabled = false; }); });
-    }
-    var who = el('span', 'who', 'Deciding as ' + d.signedInAs + '. It will be written on the ticket.');
-    if (ask.kind === 'answer') {
-      var lab = el('label', null, 'Your answer'); lab.setAttribute('for', 'ans');
-      var ta = el('textarea'); ta.id = 'ans'; ta.placeholder = 'Answer every question in one reply.';
-      var row = el('div', 'row'); var go = el('button', 'btn yes', 'Send answer'); go.type = 'button';
-      go.addEventListener('click', function () { send('answer', ta.value, [go]); });
-      row.appendChild(who); row.appendChild(go);
-      f.appendChild(lab); f.appendChild(ta); f.appendChild(row); return;
-    }
-    var back = el('div'); back.style.display = 'none';
-    var lab2 = el('label', null, 'What should change?'); lab2.setAttribute('for', 'why');
-    var why = el('textarea'); why.id = 'why'; why.placeholder = 'Be specific. The agent redoes this step using exactly what you write.';
-    back.appendChild(lab2); back.appendChild(why);
-    var row2 = el('div', 'row');
-    var no = el('button', 'btn no', 'Send back…'); no.type = 'button';
-    var yes = el('button', 'btn yes', ask.gate === 'release' ? 'Approve release' : ask.gate === 'merge' ? 'Approve and merge' : 'Approve'); yes.type = 'button';
-    var cancel = el('button', 'btn', 'Cancel'); cancel.type = 'button'; cancel.style.display = 'none';
-    yes.addEventListener('click', function () { send('approve', '', [yes, no]); });
-    no.addEventListener('click', function () {
-      if (back.style.display === 'none') { back.style.display = ''; yes.style.display = 'none'; cancel.style.display = ''; no.textContent = 'Send back'; why.focus(); return; }
-      send('reject', why.value, [no, cancel]);
-    });
-    cancel.addEventListener('click', function () { back.style.display = 'none'; yes.style.display = ''; cancel.style.display = 'none'; no.textContent = 'Send back…'; });
-    row2.appendChild(who); row2.appendChild(cancel); row2.appendChild(no); row2.appendChild(yes);
-    f.appendChild(back); f.appendChild(row2);
-  }
-
-  function openReview(id) {
-    closePanel();
-    $('review').classList.add('open'); $('review').setAttribute('aria-hidden', 'false');
-    $('rtitle').textContent = 'Loading…'; $('rsub').textContent = ''; $('rtabs').textContent = ''; $('rbody').textContent = ''; $('rfoot').textContent = '';
-    fetch('/api/tickets/' + encodeURIComponent(id) + '/review', { cache: 'no-store' })
-      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
-      .then(renderReview)
-      .catch(function (err) { $('rtitle').textContent = 'This review could not be loaded (' + err.message + ')'; });
-  }
-  function closeReview() { $('review').classList.remove('open'); $('review').setAttribute('aria-hidden', 'true'); load(); }
-  $('rback').addEventListener('click', closeReview);
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $('review').classList.contains('open') && document.activeElement.tagName !== 'TEXTAREA') closeReview(); });
-
-  function load() {
-    fetch('/api/overview', { cache: 'no-store' })
-      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
-      .then(function (o) {
-        $('project').textContent = o.project;
-        var me = $('me'); me.textContent = o.signedInAs ? 'Signed in as ' + o.signedInAs + ' · ' : 'Looking only · ';
-        var sw = el('a', null, o.signedInAs ? 'switch' : 'sign in to decide'); sw.href = '/signin'; sw.style.color = 'var(--accent)'; me.appendChild(sw);
-        $('updated').textContent = 'Updated ' + new Date(o.generatedAt).toLocaleTimeString();
-        renderFacts(o); renderBanners(o); renderBoard(o);
-        loadTicket();
-      })
-      .catch(function (err) {
-        var b = $('banners'); b.textContent = '';
-        b.appendChild(el('div', 'banner error', 'Cannot reach the factory (' + err.message + '). Showing the last known state.'));
+    var seen = {};
+    tl.forEach(function (ev) {
+      if (ev.type !== 'stage_end') return;
+      ev.assumptions.forEach(function (a) {
+        var key = a.decision || '';
+        if (!key || seen[key]) return;
+        seen[key] = true;
+        list.push({ state: 'agent', q: key, basis: 'Based on: ' + (a.basis || 'not stated'), stage: ev.stage || '' });
       });
+    });
+    list.forEach(function (x, n) { x.n = n + 1; });
+    return list;
   }
-  load();
-  setInterval(load, 5000);
-  // Coming back from sign-in: reopen the review the person was on.
-  var back = /^#review=(.+)$/.exec(location.hash);
-  if (back) { history.replaceState(null, '', '/'); openReview(decodeURIComponent(back[1])); }
+
+  function criteriaOf(r) {
+    function pick(text) {
+      if (!text) return [];
+      var lines = String(text).replace(/\r/g, '').split('\n');
+      var i = -1;
+      for (var k = 0; k < lines.length; k += 1) { if (/^\s*(#{1,6}\s*)?\**acceptance criteria\**:?\s*$/i.test(lines[k])) { i = k; break; } }
+      if (i < 0) return [];
+      var out = [];
+      for (i += 1; i < lines.length; i += 1) {
+        var l = lines[i];
+        if (/^#{1,6}\s/.test(l)) break;
+        var m = l.match(/^\s*(?:[-*]|\d+[.)])\s+(.*)$/);
+        if (m) out.push(m[1]);
+        else if (out.length && /^\s+\S/.test(l)) out[out.length - 1] += ' ' + l.trim();
+        else if (out.length && l.trim()) break;
+      }
+      return out;
+    }
+    var docs = [r.document].concat(r.otherDocuments).filter(Boolean);
+    var req = docs.filter(function (x) { return /requirements\.md$/.test(x.path); })[0];
+    var fromDoc = pick(req && req.text);
+    return fromDoc.length ? { items: fromDoc, from: 'requirements.md' } : { items: pick(r.ticketText), from: 'the ticket' };
+  }
+
+  var GATE = {
+    requirements: { now: 'approve the requirements', title: 'Approve the requirements', read: 'Read the requirements', yes: 'Approve requirements' },
+    design: { now: 'approve the design', title: 'Approve the design', read: 'Read the design', yes: 'Approve design' },
+    merge: { now: 'approve the code', title: 'Approve the code', read: 'See the changed files', yes: 'Approve and merge' },
+    release: { now: 'approve the release', title: 'Approve the release', read: 'See what will be released', yes: 'Approve release' },
+  };
+
+  function nowLine(t, r, openCount, merged) {
+    var ask = r.ask;
+    if (t.tone === 'needs' && ask && ask.kind === 'answer') return ['Needs you: ' + plural(openCount, 'decision', 'decisions') + ' to answer', 'The agent stopped because it will not guess.'];
+    if (t.tone === 'needs' && ask) return ['Needs you: ' + (GATE[ask.gate] || { now: 'approve ' + ask.gate }).now, 'Read it, then approve or send back.'];
+    if (t.tone === 'working') return ['Agent is working: ' + t.stage, (t.doingNow ? t.doingNow + ' · ' : '') + 'started ' + ago(t.workingSince) + ' ago. Nothing is needed from you.'];
+    if (t.tone === 'done') return ['Released and closed', 'Nothing is open on this ticket.'];
+    if (t.tone === 'returned') {
+      // Say where it stopped, and whether the code already went in: "returned" alone hides that.
+      var step = String(t.stepName || '').toLowerCase();
+      if (merged) return ['Stopped at ' + step + ': the code is merged, but not released', t.reason || ''];
+      return [t.state + (step ? ' at ' + step : ''), t.reason || ''];
+    }
+    return ['Queued for the next step', 'The factory picks it up at its next pass.'];
+  }
+
+  function docTabs(r) {
+    var tabs = [], ask = r.ask;
+    if (r.document) tabs.push({ name: r.document.name + (ask && ask.kind === 'approval' ? ' (to approve)' : ''), make: function () { return withPath(md(r.document.text), r.document.path); } });
+    if (ask && ask.gate === 'merge') {
+      tabs.push({ name: 'Changed files (' + r.changes.length + ')', make: function () {
+        var w = el('div', 'doc');
+        var pr = safeLink(r.ticket.pr, 'Open the pull request to read the code'); if (pr) { var p = el('p'); p.appendChild(pr); w.appendChild(p); }
+        if (!r.changes.length) { w.appendChild(el('p', null, 'The list of changed files is not available here. Use the pull request.')); return w; }
+        var tb = el('table'); r.changes.forEach(function (c) { var tr = el('tr'); tr.appendChild(el('td', null, c.path)); tr.appendChild(el('td', null, '+' + c.added)); tr.appendChild(el('td', null, '−' + c.removed)); tb.appendChild(tr); });
+        w.appendChild(tb); return w;
+      } });
+    }
+    if (r.independentReview) {
+      var ir = r.independentReview;
+      tabs.push({ name: 'Independent review (' + (ir.unresolved ? 'changes requested' : 'approved') + ')', make: function () {
+        var w = el('div', 'doc');
+        w.appendChild(el('div', ir.unresolved ? 'badn' : 'okn', ir.unresolved ? 'The independent reviewer still asks for changes after ' + ir.round + ' round(s).' : 'The independent reviewer approved this change.'));
+        w.appendChild(el('p', null, 'A second opinion from an agent that did not write the change (' + ir.model + '). It does not replace your approval.'));
+        if (ir.summary) w.appendChild(el('p', null, ir.summary));
+        (ir.findings || []).forEach(function (f) { var p = el('p'); p.appendChild(el('strong', null, (f.severity === 'blocking' ? 'Blocking' : 'Note') + (f.file ? ' · ' + f.file : '') + ': ')); p.appendChild(document.createTextNode(f.text || '')); w.appendChild(p); });
+        return w;
+      } });
+    }
+    if (ask && ask.gate === 'release') {
+      tabs.push({ name: 'What will be released', make: function () {
+        var w = el('div', 'doc');
+        w.appendChild(el('p', null, 'The change is already merged. Approving runs the release steps up to the level "' + r.releaseLevel + '".'));
+        w.appendChild(el('p', null, r.releaseLevel === 'tag' ? 'At this level the factory runs the tests and creates a version tag. Nothing is deployed.' : 'At this level the factory deploys to ' + r.releaseLevel + '.'));
+        w.appendChild(el('p', null, 'Sending back here does not undo the merge. It cancels the release and hands the ticket to people.'));
+        return w;
+      } });
+    }
+    r.otherDocuments.forEach(function (doc) { tabs.push({ name: doc.name, make: function () { return withPath(md(doc.text), doc.path); } }); });
+    if (r.ticketText) tabs.push({ name: 'Ticket', make: function () { return md(r.ticketText); } });
+    return tabs;
+  }
+
+  function canAct() { var r = cur.r; return r.permission.can && view.sent !== (r.ask ? r.ask.since : 'x'); }
+
+  function openCard(x) {
+    var on = canAct();
+    var card = el('div', 'dec open');
+    var top = el('div', 'top'); top.appendChild(el('span', 'num', 'D-' + x.n));
+    var q = el('span', 'q'); inline(q, x.q); top.appendChild(q); card.appendChild(top);
+    if (x.why) { var wy = el('div', 'sub'); inline(wy, 'Why it matters: ' + x.why); card.appendChild(wy); }
+    var opts = el('div', 'opts');
+    x.opts.forEach(function (o, j) {
+      var b = el('button', 'opt' + (view.picks[x.qi] === j ? ' sel' : '')); b.type = 'button'; b.disabled = !on;
+      b.appendChild(el('span', 'dot')); var lab = el('span'); inline(lab, o); b.appendChild(lab);
+      if (x.rec && o === x.rec) b.appendChild(el('span', 'rec', 'Agent suggests'));
+      b.addEventListener('click', function () {
+        view.picks[x.qi] = view.picks[x.qi] === j ? undefined : j;
+        Array.prototype.forEach.call(opts.children, function (k, kk) { k.className = 'opt' + (view.picks[x.qi] === kk ? ' sel' : ''); });
+        renderBar();
+      });
+      opts.appendChild(b);
+    });
+    if (x.opts.length) card.appendChild(opts);
+    // The agent's suggestion is advice only: nothing is picked for the person.
+    if (x.rec) {
+      var sg = el('div', 'suggest'); sg.appendChild(el('b', null, 'Agent suggests: '));
+      var sv = el('span'); inline(sv, x.rec + (x.recWhy ? '. Why: ' + x.recWhy : '')); sg.appendChild(sv);
+      card.appendChild(sg);
+    }
+    var nt = el('div', 'note'); var inp = el('input'); inp.type = 'text'; inp.disabled = !on;
+    inp.placeholder = x.opts.length ? 'Add a note, or write your own answer' : 'Write your answer';
+    inp.value = view.notes[x.qi] || '';
+    inp.addEventListener('input', function () { view.notes[x.qi] = inp.value; renderBar(true); });
+    nt.appendChild(inp); card.appendChild(nt);
+    return card;
+  }
+
+  function decidedCard(x) {
+    var r = cur.r;
+    var card = el('div', 'dec');
+    var top = el('div', 'top'); top.appendChild(el('span', 'num', 'D-' + x.n));
+    var q = el('span', 'q'); inline(q, x.q); top.appendChild(q);
+    top.appendChild(el('span', 'pill ' + x.state, x.state === 'you' ? 'Decided by you' : 'Decided by agent' + (x.stage ? ' · ' + x.stage : ''))); card.appendChild(top);
+    var s = el('div', 'sub'); inline(s, x.basis); card.appendChild(s);
+    if (x.state === 'agent' && r.ask && r.ask.kind === 'approval' && canAct()) {
+      var ch = el('button', 'linkbtn', 'Change this decision'); ch.type = 'button';
+      ch.addEventListener('click', function () {
+        view.backOpen = true;
+        view.back = (view.back ? view.back + '\n' : '') + 'Change decision D-' + x.n + ' ("' + x.q + '") to: ';
+        renderBar(); var ta = $('backtxt'); if (ta) { ta.focus(); ta.selectionStart = ta.value.length; }
+      });
+      card.appendChild(ch);
+    }
+    return card;
+  }
+
+  // Zone 2: only what the person must do now.
+  function renderTodo() {
+    var r = cur.r, ask = r.ask, box = $('todo');
+    if (!ask) { box.hidden = true; return; }
+    box.hidden = false;
+    var body = clear($('todoBody'));
+    if (ask.kind === 'answer') {
+      $('todoTitle').textContent = 'Decisions to answer';
+      $('todoHelp').textContent = 'Pick an option or write your own answer for each one. Then press Send answers at the bottom.';
+      cur.decs.filter(function (x) { return x.state === 'open'; }).forEach(function (x) { body.appendChild(openCard(x)); });
+      return;
+    }
+    var g = GATE[ask.gate] || { title: 'Approve ' + ask.gate, read: 'Read it' };
+    $('todoTitle').textContent = g.title;
+    $('todoHelp').textContent = 'Read it, then use Approve or Send back at the bottom.';
+    var facts = el('ul', 'facts2');
+    function fact(text) { facts.appendChild(el('li', null, text)); }
+    var agentCount = cur.decs.filter(function (x) { return x.state === 'agent'; }).length;
+    if (ask.gate === 'merge') {
+      var add = 0, del = 0; r.changes.forEach(function (c) { add += c.added; del += c.removed; });
+      fact(r.changes.length ? plural(r.changes.length, 'file', 'files') + ' changed: ' + add + ' lines added, ' + del + ' removed.' : 'The list of changed files is on the pull request.');
+      if (r.independentReview) fact('Independent review: ' + (r.independentReview.unresolved ? 'still asks for changes.' : 'approved.'));
+    } else if (ask.gate === 'release') {
+      fact('The change is already merged. Release level: ' + r.releaseLevel + '.');
+      fact('Sending back here does not undo the merge. It cancels the release and hands the ticket to people.');
+    } else if (r.document) {
+      fact('Document: ' + r.document.path);
+    }
+    if (agentCount) fact('The agent took ' + plural(agentCount, 'decision', 'decisions') + ' by itself on this ticket. They are listed under Decisions.');
+    body.appendChild(facts);
+    var acts = el('div', 'acts');
+    var read = el('button', 'btn read', g.read + ' →'); read.type = 'button';
+    read.addEventListener('click', function () { openReader('documents', cur.tabs.length ? cur.tabs[0].name : ''); });
+    acts.appendChild(read);
+    if (ask.gate === 'merge') { var pr = safeLink(r.ticket.pr, 'Open the pull request'); if (pr) { pr.className = 'btn'; acts.appendChild(pr); } }
+    body.appendChild(acts);
+  }
+
+  // Zone 3: one row per kind of detail. Each opens the side reader.
+  function renderRows() {
+    var d = cur.d, r = cur.r, box = clear($('rows'));
+    function row(kind, name, summary) {
+      var b = el('button', 'row'); b.type = 'button';
+      b.appendChild(el('span', 'name', name)); b.appendChild(el('span', 'sum', summary)); b.appendChild(el('span', 'go', 'Open →'));
+      b.addEventListener('click', function () { openReader(kind); });
+      box.appendChild(b);
+    }
+    var you = cur.decs.filter(function (x) { return x.state === 'you'; }).length;
+    var agent = cur.decs.filter(function (x) { return x.state === 'agent'; }).length;
+    row('decisions', 'Decisions', you + agent ? (you + agent) + ' decided: ' + you + ' by you, ' + agent + ' by the agent' : 'None decided yet');
+    row('criteria', 'Acceptance criteria', cur.crit.items.length ? plural(cur.crit.items.length, 'point', 'points') + ', from ' + cur.crit.from : 'Not written yet');
+    row('documents', 'Documents', cur.tabs.length ? cur.tabs.map(function (t) { return t.name; }).join(' · ') : 'Nothing written yet');
+    // The newest step that tells the story: reminders and passing network problems are left out.
+    var story = d.timeline.filter(function (e) { return ['error', 'reminder', 'escalation'].indexOf(e.type) === -1; });
+    var last = story.length ? story[story.length - 1] : null;
+    row('history', 'History', (last ? last.text + ' · ' + ago(last.at) + ' ago · ' : '') + money(r.ticket.costUsd) + ' so far');
+  }
+
+  var READER = { decisions: 'Decisions', criteria: 'Acceptance criteria', documents: 'Documents', history: 'History' };
+  function openReader(kind, tabName) { view.reader = kind; if (tabName) view.tab = tabName; renderReader(); }
+  function closeReader() { view.reader = ''; renderReader(); }
+
+  function renderReader() {
+    var kind = view.reader, open = !!kind && !!cur;
+    $('reader').hidden = !open; $('shade').hidden = !open;
+    if (!open) return;
+    var d = cur.d, r = cur.r;
+    $('rdTitle').textContent = READER[kind];
+    var tabsBar = clear($('rdTabs')); tabsBar.hidden = kind !== 'documents';
+    var body = clear($('rdBody'));
+    if (kind === 'decisions') {
+      var any = false;
+      [['Open: needs you', 'open'], ['Decided by you', 'you'], ['Decided by the agent', 'agent']].forEach(function (g) {
+        var items = cur.decs.filter(function (x) { return x.state === g[1]; });
+        if (!items.length) return;
+        any = true;
+        body.appendChild(el('h3', 'grp', g[0] + ' (' + items.length + ')'));
+        if (g[1] !== 'open') { items.forEach(function (x) { body.appendChild(decidedCard(x)); }); return; }
+        body.appendChild(el('p', 'help', 'Answer these on the ticket page, under "Decisions to answer".'));
+        items.forEach(function (x) {
+          var c = el('div', 'dec open'); var t = el('div', 'top'); t.appendChild(el('span', 'num', 'D-' + x.n));
+          var q = el('span', 'q'); inline(q, x.q); t.appendChild(q); c.appendChild(t); body.appendChild(c);
+        });
+      });
+      if (!any) body.appendChild(el('p', 'help', 'No decision has been recorded on this ticket yet.'));
+    } else if (kind === 'criteria') {
+      body.appendChild(el('p', 'help', cur.crit.items.length ? 'What "done" means for this ticket, from ' + cur.crit.from + '. Test status for each point is not tracked yet.' : 'No acceptance criteria are written yet.'));
+      var ul = el('ul', 'crit'); cur.crit.items.forEach(function (text) { var li = el('li'); inline(li, text); ul.appendChild(li); }); body.appendChild(ul);
+    } else if (kind === 'documents') {
+      var tabs = cur.tabs;
+      if (!tabs.length) { body.appendChild(el('p', 'help', 'No document has been written for this ticket yet.')); return; }
+      var ix = 0; tabs.forEach(function (tab, i) { if (tab.name === view.tab) ix = i; });
+      var show = function (i) {
+        view.tab = tabs[i].name;
+        Array.prototype.forEach.call(tabsBar.children, function (b, j) { b.className = j === i ? 'tab on' : 'tab'; });
+        clear(body).appendChild(tabs[i].make()); body.scrollTop = 0;
+      };
+      tabs.forEach(function (tab, i) { var b = el('button', 'tab', tab.name); b.type = 'button'; b.addEventListener('click', function () { show(i); }); tabsBar.appendChild(b); });
+      show(ix);
+    } else {
+      var per = Object.keys(d.stageCost || {}).map(function (k) { return k + ' ' + Number(d.stageCost[k]).toFixed(2); }).join(' · ');
+      body.appendChild(el('p', 'help', 'What each step did and what it cost, newest first.' + (per ? ' Cost by step: ' + per + '.' : '')));
+      if (d.activity && d.activity.length) {
+        var lb = el('div', 'live'); lb.appendChild(el('strong', null, 'Doing now (' + r.ticket.stage + '): '));
+        lb.appendChild(document.createTextNode(d.activity.slice(-3).map(function (x) { return x.text; }).join(' → ')));
+        // every step of the running stage, newest first
+        var all = el('details'); all.appendChild(el('summary', null, 'All ' + d.activity.length + ' steps so far'));
+        var al = el('ol', 'acts');
+        d.activity.slice().reverse().forEach(function (x) { var li = el('li'); li.appendChild(el('time', null, new Date(x.at).toLocaleTimeString())); li.appendChild(document.createTextNode(x.text)); al.appendChild(li); });
+        all.appendChild(al); lb.appendChild(all); body.appendChild(lb);
+      }
+      var hl = el('ol', 'hist');
+      d.timeline.slice().reverse().forEach(function (e) {
+        var li = el('li'); li.appendChild(el('time', null, clock(e.at))); li.appendChild(document.createTextNode(e.text));
+        var extra = []; if (e.seconds !== undefined) extra.push(e.seconds + ' s'); if (e.costUsd !== undefined) extra.push(money(e.costUsd));
+        if (extra.length) li.appendChild(el('div', 'more', extra.join(' · ')));
+        if (e.summary) { var ds = el('details'); ds.appendChild(el('summary', null, 'What the agent reported')); ds.appendChild(el('div', null, e.summary)); li.appendChild(ds); }
+        hl.appendChild(li);
+      });
+      body.appendChild(hl);
+    }
+  }
+
+  function renderTicket(d, r) {
+    var t = r.ticket;
+    cur = { d: d, r: r, decs: decisionsOf(d, r), crit: criteriaOf(r), tabs: docTabs(r) };
+    // zone 1
+    var c = clear($('crumb'));
+    var back = el('button', 'backbtn', '← Board'); back.type = 'button'; back.addEventListener('click', function () { location.hash = ''; }); c.appendChild(back);
+    c.appendChild(el('span', null, '#' + t.id));
+    var lk = clear($('links'));
+    var a1 = safeLink(t.url, 'Ticket'); if (a1) lk.appendChild(a1);
+    var a2 = safeLink(t.pr, 'Pull request'); if (a2) lk.appendChild(a2);
+    $('ttitle').textContent = t.title || '(no title)';
+    var st = clear($('steps'));
+    var stopped = t.tone === 'returned';
+    t.stepNames.forEach(function (n, i) {
+      var here = i === t.stepIndex;
+      var done = i < t.stepIndex;
+      var s = el('div', 'step ' + (done ? 'done' : here ? (stopped ? 'stop' : 'now') : ''));
+      s.appendChild(el('span', 'dot', done ? '✓' : here && stopped ? '✗' : ''));
+      s.appendChild(el('span', null, n));
+      if (here && stopped) s.appendChild(el('small', null, 'stopped here'));
+      st.appendChild(s);
+    });
+    st.setAttribute('role', 'img');
+    st.setAttribute('aria-label', t.stepIndex >= t.stepNames.length ? 'All ' + t.stepNames.length + ' steps done' : (stopped ? 'Stopped at step ' : 'Step ') + (t.stepIndex + 1) + ' of ' + t.stepNames.length + ': ' + t.stepName);
+    var open = cur.decs.filter(function (x) { return x.state === 'open'; }).length;
+    var merged = d.timeline.some(function (e) { return e.type === 'merged'; });
+    var nl = nowLine(t, r, open, merged);
+    var now = clear($('now')); now.className = 'now-line ' + t.tone;
+    now.textContent = nl[0];
+    $('nowWhy').textContent = nl[1] || '';
+    var meta = clear($('meta'));
+    [money(t.costUsd) + ' so far', t.activeMinutes ? t.activeMinutes + ' min of agent time' : '', t.waitingSince && t.needsPerson ? 'Waiting ' + ago(t.waitingSince) : '', t.startedGroomed ? 'Groomed by a person' : '']
+      .filter(Boolean).forEach(function (m) { meta.appendChild(el('span', null, m)); });
+    renderTodo(); renderRows(); renderReader(); renderBar();
+  }
+
+  function answerText(r) {
+    return r.questions.map(function (q, i) {
+      var opt = view.picks[i] !== undefined && q.options ? q.options[view.picks[i]] : '';
+      var note = String(view.notes[i] || '').trim();
+      return (i + 1) + '. ' + (q.question || '') + '\nAnswer: ' + [opt, note].filter(Boolean).join('. Note: ');
+    }).join('\n\n');
+  }
+  function answered(r) {
+    return r.questions.filter(function (q, i) { return view.picks[i] !== undefined || String(view.notes[i] || '').trim(); }).length;
+  }
+
+  function send(kind, text) {
+    var d = cur.d, r = cur.r;
+    view.error = '';
+    fetch('/api/tickets/' + encodeURIComponent(r.ticket.id) + '/decision', {
+      method: 'POST', headers: { 'content-type': 'application/json', 'x-factory-action': 'decide' },
+      body: JSON.stringify({ kind: kind, text: text || '' }),
+    }).then(function (res) { return res.json().then(function (j) { return { ok: res.ok, j: j }; }); })
+      .then(function (res) {
+        if (!res.ok) { view.error = res.j.error || 'That did not work.'; renderBar(); return; }
+        view.sent = r.ask.since; window.factoryDecided[view.id] = r.ask.since; renderTicket(d, r);
+      })
+      .catch(function () { view.error = 'The factory could not be reached. Try again.'; renderBar(); });
+  }
+
+  // `light` is set while the person is typing a note: only the count and the button change then,
+  // so the box they are typing in is never rebuilt.
+  function renderBar(light) {
+    var r = cur.r, ask = r.ask, t = r.ticket;
+    if (light && $('sendans')) {
+      var got0 = answered(r); $('sendans').disabled = got0 < r.questions.length;
+      $('anscount').textContent = got0 + ' of ' + r.questions.length + ' decisions answered'; return;
+    }
+    var f = clear($('bar'));
+    if (view.error) f.appendChild(el('div', 'err', view.error));
+    if (!ask) { var s0 = el('div', 'say', 'Nothing is needed from you right now.'); s0.appendChild(el('small', null, 'Buttons appear here only when the ticket waits for a person.')); f.appendChild(s0); return; }
+    if (view.sent === ask.since) { f.appendChild(el('div', 'toast', 'Your decision is recorded and will be written on the ticket. The factory acts on it at its next pass, usually within a minute.')); return; }
+    if (!r.permission.can) {
+      f.appendChild(el('div', 'say', r.permission.why));
+      if (r.permission.signIn) { var si = el('a', 'btn yes', 'Sign in with your name'); si.href = '/signin?ticket=' + encodeURIComponent(t.id); f.appendChild(si); }
+      if (ask.gate === 'merge') { var pr = safeLink(t.pr, 'Open the pull request'); if (pr) { pr.className = 'btn'; f.appendChild(pr); } }
+      return;
+    }
+    var who = 'Deciding as ' + r.signedInAs + '. It will be written on the ticket.';
+    if (ask.kind === 'answer') {
+      var got = answered(r), total = r.questions.length;
+      var s2 = el('div', 'say'); var cnt = el('span', null, got + ' of ' + total + ' decisions answered'); cnt.id = 'anscount'; s2.appendChild(cnt); s2.appendChild(el('small', null, who)); f.appendChild(s2);
+      var go = el('button', 'btn yes', 'Send answers'); go.type = 'button'; go.id = 'sendans'; go.disabled = got < total;
+      go.addEventListener('click', function () { go.disabled = true; send('answer', answerText(r)); });
+      f.appendChild(go); return;
+    }
+    if (view.backOpen) {
+      var bb = el('div', 'backbox'); var ta = el('textarea'); ta.id = 'backtxt'; ta.rows = 3;
+      ta.placeholder = 'What should change? The agent redoes this step using exactly what you write.'; ta.value = view.back;
+      ta.addEventListener('input', function () { view.back = ta.value; });
+      bb.appendChild(ta); f.appendChild(bb);
+    }
+    var s3 = el('div', 'say', view.backOpen ? 'Sending back' : 'Your decision'); s3.appendChild(el('small', null, who)); f.appendChild(s3);
+    if (view.backOpen) {
+      var cancel = el('button', 'btn', 'Cancel'); cancel.type = 'button'; cancel.addEventListener('click', function () { view.backOpen = false; renderBar(); }); f.appendChild(cancel);
+      var sb = el('button', 'btn no', 'Send back'); sb.type = 'button';
+      sb.addEventListener('click', function () { if (!view.back.trim()) { view.error = 'Say what should change, so the work can be redone.'; renderBar(); return; } sb.disabled = true; send('reject', view.back); });
+      f.appendChild(sb); return;
+    }
+    var no = el('button', 'btn no', 'Send back…'); no.type = 'button'; no.addEventListener('click', function () { view.backOpen = true; renderBar(); var x = $('backtxt'); if (x) x.focus(); }); f.appendChild(no);
+    var yes = el('button', 'btn yes', (GATE[ask.gate] || { yes: 'Approve' }).yes); yes.type = 'button';
+    yes.addEventListener('click', function () { yes.disabled = true; no.disabled = true; send('approve', ''); });
+    f.appendChild(yes);
+  }
+
+  function loadTicket(force) {
+    var id = view.id; if (!id) return;
+    Promise.all([getJson('/api/tickets/' + encodeURIComponent(id)), getJson('/api/tickets/' + encodeURIComponent(id) + '/review')])
+      .then(function (res) {
+        if (view.id !== id) return;
+        var d = res[0], r = res[1], t = r.ticket;
+        var since = r.ask ? r.ask.since : '';
+        if (since !== view.since) { view.since = since; view.picks = {}; view.notes = {}; view.back = ''; view.backOpen = false; view.error = ''; }
+        var sig = [t.status, t.stage, since, d.timeline.length, t.steps, r.permission.can].join('|');
+        if (!force && sig === view.sig) return;
+        view.sig = sig; renderTicket(d, r);
+      })
+      .catch(function (err) { if (force) { $('ttitle').textContent = 'This ticket could not be loaded (' + err.message + ')'; } });
+  }
+
+  // Only one of the two style sheets is active at a time, so the two pages cannot disturb each other.
+  function mode(ticket) {
+    $('boardcss').disabled = ticket; $('ticketcss').disabled = !ticket;
+    Array.prototype.forEach.call(document.querySelectorAll('body > header, body > main, #panel'), function (n) { n.hidden = ticket; });
+    $('ticketView').hidden = !ticket;
+  }
+  function route() {
+    var m = /^#(?:t|review)=(.+)$/.exec(location.hash);
+    if (m) {
+      var id = decodeURIComponent(m[1]);
+      if (view.id !== id) { view = freshView(id); cur = null; }
+      mode(true); window.scrollTo(0, 0); loadTicket(true);
+    } else {
+      view.id = null; cur = null; mode(false);
+    }
+  }
+  $('rdClose').addEventListener('click', closeReader);
+  $('shade').addEventListener('click', closeReader);
+  document.addEventListener('keydown', function (e) {
+    var tag = document.activeElement ? document.activeElement.tagName : '';
+    if (e.key === 'Escape' && view.reader && tag !== 'TEXTAREA' && tag !== 'INPUT') closeReader();
+  });
+  window.addEventListener('hashchange', route);
+  route();
+  setInterval(function () { if (view.id) loadTicket(false); }, 5000);
 })();
 </script>
 </body>

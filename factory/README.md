@@ -309,8 +309,8 @@ approves the merge a second opinion. It never approves a merge itself.
 - It returns a verdict (approve or request changes) and findings, each marked blocking or note.
 - Blocking findings send the work back to build automatically, up to `independentReviewRounds`
   times. After that the pull request goes to the person anyway, flagged as unresolved.
-- Its verdict and findings appear in the merge request comment on the ticket and in the status
-  page's review screen.
+- Its verdict and findings appear in the merge request comment on the ticket and on the status
+  page's ticket page.
 
 It costs one more agent run per ticket (about USD 0.30 with a larger model on a small change).
 
@@ -320,12 +320,19 @@ It costs one more agent run per ticket (about USD 0.30 with a larger model on a 
 
 - **Board:** every ticket in the column of its stage, with what it waits for and what it has cost.
 - **Live activity:** while a stage runs, the step the agent is on ("Reading src/tax.js", "Running:
-  npm test"), on the card and in full in the ticket's panel.
-- **History:** each ticket's timeline, with the agent's report for every stage.
-- **Review screen:** a ticket that needs a person opens one focused screen: the question at the top,
-  the one document to decide on in the middle (the whole requirements or design file), and Approve
-  or Send back at the bottom. The agent's own decisions, the other documents, the changed files and
-  the ticket text are one tab away. Sending back needs a reason, which the agent then works from.
+  npm test"), on the card and in full under History on the ticket page.
+- **Ticket page:** a click on a card opens one page for that ticket, in three parts.
+  - *Where it is:* a bar that stays at the top with the title, the state as a pill ("Needs you:
+    approve the design"), the cost, and a progress line of the seven steps. A returned ticket
+    shows the step it stopped at in red.
+  - *What you must do:* shown only when the ticket waits for a person. Questions are answered one
+    by one, by picking an option or writing an answer; where the agent has a basis it shows what
+    it would choose and why, and nothing is picked for you. An approval shows the one document to
+    read. Approve, Send back and Send answers sit in a bar that stays at the bottom. Sending back
+    needs a reason, which the agent then works from.
+  - *Details:* four rows, each with a one-line summary: Decisions (yours and the agent's, in one
+    numbered list), Acceptance criteria, Documents and History. A row opens a reader at the side
+    with the full text, so a long document never pushes the decision off the page.
 
 Who can do what:
 

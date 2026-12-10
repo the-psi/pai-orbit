@@ -129,6 +129,30 @@ test('the page is one self-contained file and loads nothing from elsewhere', asy
   assert.ok(!/innerHTML|insertAdjacentHTML|document\.write/.test(html), 'ticket text is never inserted as HTML');
 });
 
+test('the page has a board and a ticket page, and each script only uses elements that exist', async (t) => {
+  const r = await rig(t);
+  const html = await (await r.get('/')).text();
+  const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
+  assert.equal(scripts.length, 2, 'one script for the board, one for the ticket page');
+  for (const code of scripts) assert.doesNotThrow(() => new Function(code), 'the script parses');
+
+  const ids = new Set([...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]));
+  for (const m of html.matchAll(/\.id = '([^']+)'/g)) ids.add(m[1]); // elements the script makes itself
+  const used = [...html.matchAll(/\$\('([^']+)'\)/g)].map((m) => m[1]);
+  assert.ok(used.length > 20);
+  for (const id of used) assert.ok(ids.has(id), `the script uses #${id}, which is not on the page`);
+  for (const id of ['board', 'panel', 'ticketView', 'steps', 'now', 'todo', 'rows', 'reader', 'bar', 'boardcss', 'ticketcss']) assert.ok(ids.has(id), `#${id} is on the page`);
+
+  const [board, ticket] = scripts;
+  assert.match(board, /location\.hash = '#t=' \+ encodeURIComponent\(t\.id\)/, 'a card opens the ticket page');
+  assert.match(ticket, /\^#\(\?:t\|review\)=/, 'the ticket page opens from a card and after sign-in');
+  assert.match(ticket, /'x-factory-action': 'decide'/, 'a decision is sent the way the server checks');
+  assert.ok(!/openReview|openTicket|renderReview/.test(html), 'the old ticket panel and review screen are gone');
+  // The agent's suggestion is shown, and no option is chosen for the person.
+  assert.match(ticket, /Agent suggests/);
+  assert.ok(!/picks\[[^\]]+\] = [^;]*rec/.test(ticket), 'the suggestion never pre-selects an option');
+});
+
 test('no secret reaches the browser', async (t) => {
   const r = await rig(t);
   seed(r.store);
