@@ -33,13 +33,31 @@ npx github:the-psi/pai-orbit#feat/codex-adapter init codex
 
 ### Re-install / upgrade
 
-The `init` subcommand refuses to overwrite ANY existing top-level entry (`AGENTS.md`, `.agents/`, `.codex/`, `README.md`, or any other dist entry that already exists in your project). This protects hand-written project files and other tools that may already own paths like `.agents/`. Use `update` to overwrite:
+The `init` subcommand refuses to overwrite ANY existing top-level entry (`AGENTS.md`, `.agents/`, `.codex/`, `README.md`, or any other dist entry that already exists in your project). This protects hand-written project files and other tools that may already own paths like `.agents/`. Use `update` to upgrade:
 
 ```bash
 npx github:the-psi/pai-orbit update codex
 ```
 
-`update` is idempotent — safe to run after every pai-orbit upgrade.
+`update` refreshes plugin-owned files and **keeps your project settings**. It is idempotent — running it twice changes nothing the second time.
+
+| File | What `update` does |
+|---|---|
+| `.codex/pai-orbit-config.md`, `.codex/team.md`, `.codex/config.toml` | Never rewritten. Sections/tables added in the new release are appended (with a "fill this in" note); new keys inside an existing `config.toml` table are listed as "new key available". |
+| `.codex/hooks/lint-python.sh`, `lint-ts.sh` | New release installed; your `# --- CONFIGURE ... END CONFIGURE ---` block (repo paths) is copied into it. If the old script also differed outside that block, it is saved as `<name>.pai-orbit-old`. If the markers are missing, the new script is installed, the old one is backed up, and you are warned to re-add your paths. |
+| `AGENTS.md`, `README.md` | Identical → unchanged. Different → yours is kept and the new release is written to `<name>.pai-orbit-new` for you to compare and merge. An unedited file from an older release is also reported this way. |
+| `.codex/hooks.json` | New release installed. If your file differed (for example you added a hook entry), it is saved as `hooks.json.pai-orbit-old` and listed under Backups — copy your entries back by hand. An earlier backup is never overwritten: a later one is written as `.pai-orbit-old.1`, `.2`, … |
+| Everything else (skills, agents, other hooks, wrappers, templates) | Overwritten with the new release. |
+
+The installer ends with a summary: preserved, added, migrated, conflicts, backups. If any hook file changed, it lists them and tells you to run `/hooks` in Codex to re-trust them — Codex trust is tied to each script's hash. Nothing is printed about re-trust when no hook changed.
+
+Because your `config.toml` is kept as-is, a weak security value you set stays too. When `approval_policy = "never"` or `sandbox_mode = "danger-full-access"` is set at the top level, `update` prints a **Security warnings** block on every run. It never changes the value and still exits 0. Stricter values, missing keys and commented-out lines produce no warning.
+
+**Upgrading to 1.15.2: agent limits.** Earlier releases shipped `max_threads` and `max_depth` at the top level of `.codex/config.toml`, where Codex ignores them (newer Codex prints `max_threads is ignored` at startup). They now live in an `[agents]` table. `update` appends an `[agents]` table (defaults `max_threads = 4`, `max_depth = 1`) to your existing file and changes nothing else, so the limits are now enforced. If you had set your own value at the top level (for example `max_threads = 9`), it is copied into the new table, except the values earlier releases shipped (`max_threads = 4`, `max_depth = 2`), which cannot be told apart from your own choice and so give way to the current defaults (4 and 1), and the summary notes that the old top-level line is ignored and can be deleted. If you already have an `[agents]` table, or write the keys as `agents.max_threads = ...` or `agents = { ... }`, `update` does not add another table: it keeps yours, lists any missing key as "new key available", and still notes a leftover top-level line.
+
+`max_threads` caps how many agents run at once and works on every Codex runtime we tested. `max_depth` caps how deep agents can nest, but only on Codex's V1 multi-agent runtime; the V2 runtime ignores it (Codex source, openai/codex PR #20180). Which runtime a session uses depends on the model and Codex version, so on V2 the "no agent spawns children" rule in `/build` is an instruction to the model, not a Codex limit.
+
+You do not need to re-run `$setup` after an update.
 
 ### Local development install
 
@@ -78,14 +96,15 @@ project-root/
 ├── AGENTS.md                             # Codex reads at project root — slim rule book with absorbed hook intents
 ├── .agents/                              # Codex-native skills location (repo-scoped)
 │   └── skills/
-│       ├── analysis/       SKILL.md      # 6 operational skills — implicit invocation allowed
+│       ├── analysis/       SKILL.md      # 7 operational skills — implicit invocation allowed
 │       ├── board/          SKILL.md      # (no agents/openai.yaml — Codex default is implicit on)
 │       ├── data-model/     SKILL.md
 │       ├── epic/           SKILL.md
 │       ├── git/            SKILL.md
+│       ├── process-map/    SKILL.md
 │       ├── simplify/       SKILL.md
 │       │
-│       ├── arch/           SKILL.md + agents/openai.yaml   # 14 mode skills — explicit only
+│       ├── arch/           SKILL.md + agents/openai.yaml   # 15 mode skills — explicit only
 │       ├── build/          SKILL.md + agents/openai.yaml   # (allow_implicit_invocation: false)
 │       ├── data/           SKILL.md + agents/openai.yaml
 │       ├── design/         SKILL.md + agents/openai.yaml
@@ -180,7 +199,7 @@ The setup skill will:
 /skills
 ```
 
-You should see all 20 skills. Six operational (`analysis`, `board`, `data-model`, `epic`, `git`, `simplify`) plus 14 mode skills. The two renamed modes (`orbit-plan`, `orbit-review`) are in the list; `plan` and `review` are NOT (those would invoke Codex's built-ins).
+You should see all 23 skills. Seven operational (`analysis`, `board`, `data-model`, `epic`, `git`, `process-map`, `simplify`) plus 16 mode skills. The two renamed modes (`orbit-plan`, `orbit-review`) are in the list; `plan` and `review` are NOT (those would invoke Codex's built-ins).
 
 ---
 
@@ -217,6 +236,8 @@ Mode skills ship with `agents/openai.yaml` `allow_implicit_invocation: false`, s
 ### Multi-agent primitives
 
 Codex enables five collaboration tools by default via `features.multi_agent` (stable): `spawn_agent`, `send_input`, `resume_agent`, `wait_agent`, `close_agent`. The primary agent uses these to orchestrate subagents. Type `/agent` in the TUI to switch active agent threads.
+
+`/build` splits work into code, tests and docs streams that the primary agent spawns directly (subagents never spawn children). Codex caps open agent threads and `spawn_agent` errors at the cap instead of queueing, so the orchestrator keeps open agents within the cap, closes finished ones with `close_agent`, and holds excess tasks until a slot frees.
 
 pai-orbit ships two subagents:
 
@@ -287,7 +308,7 @@ Windows-only edge case: the sandbox helper isn't discoverable from certain worki
 **The installer aborts with `ERROR: refusing to overwrite existing project files.`**
 `init codex` refuses to overwrite if ANY top-level dist entry already exists in your project (`AGENTS.md`, `.agents/`, `.codex/`, `README.md`, etc.). The installer prints the full list of conflicting entries. Two ways to proceed:
 
-- **You already have pai-orbit installed** — run `npx github:the-psi/pai-orbit update codex` to overwrite.
+- **You already have pai-orbit installed** — run `npx github:the-psi/pai-orbit update codex` to upgrade (your settings are kept).
 - **A different tool owns one of the conflicts** (e.g. a hand-written `AGENTS.md`, or another tool using `.agents/`) — back up or rename the conflicting entries first, then re-run `init codex`.
 
 This safety guard was added after a review flagged that early versions only checked `.agents/skills/` — meaning a hand-written `AGENTS.md` could be silently clobbered on first install. Every top-level entry is now checked individually.
@@ -296,7 +317,7 @@ This safety guard was added after a review flagged that early versions only chec
 That's Codex's **built-in `/plan`** command. pai-orbit's plan mode is `$orbit-plan` on Codex (renamed to avoid this exact collision). Same for `/review` (Codex built-in) vs `$orbit-review` (pai-orbit).
 
 **Skills-list description looks cut off in `/skills`.**
-Codex's initial skills-list budget is ~2% of the context window (~8k chars). If the total exceeds that, Codex auto-shortens descriptions. pai-orbit's adapter build enforces a total budget of 8000 chars across all 20 skills (currently ~4988), so you should not see truncation. If you do, check whether you added custom skills without re-running the total-budget check.
+Codex's initial skills-list budget is ~2% of the context window (~8k chars). If the total exceeds that, Codex auto-shortens descriptions. pai-orbit's adapter build enforces a total budget of 8000 chars across all 21 skills (currently ~4988), so you should not see truncation. If you do, check whether you added custom skills without re-running the total-budget check.
 
 ---
 

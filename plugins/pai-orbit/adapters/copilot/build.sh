@@ -11,9 +11,9 @@
 #
 # Emits dist/copilot/ with:
 #   .github/copilot-instructions.md          slim rule book + context discovery
-#   .github/prompts/<mode>.prompt.md         14 mode prompts (all of core/modes/;
+#   .github/prompts/<mode>.prompt.md         16 mode prompts (all of core/modes/;
 #                                             /setup and /suggest-skills use agent runtime)
-#   .github/prompts/<skill>.prompt.md         6 skill prompts
+#   .github/prompts/<skill>.prompt.md         9 skill prompts
 #   .github/prompts/<stack>-builder.prompt.md 7 service-builder agent prompts (mode: agent per D30)
 #   .github/instructions/git.instructions.md
 #   .github/instructions/data-model.instructions.md
@@ -217,7 +217,7 @@ Create the `.copilot/*`, `AGENTS.md`, and `docs/` files. Tell the user what was 
 The `npx github:the-psi/pai-orbit init copilot` step writes these files before `/setup` runs:
 
 - `.github/copilot-instructions.md` — always-loaded rule book
-- `.github/prompts/*.prompt.md` — 29 slash-command prompt files
+- `.github/prompts/*.prompt.md` — 34 slash-command prompt files
 - `.github/instructions/*.instructions.md` — 5 auto-attaching guidance files
 - `.husky/pre-commit.template` and `.pre-commit-config.yaml.template` — inert hook templates
 
@@ -238,12 +238,15 @@ The file has these top-level sections:
 
 - `# pai-orbit configuration` (title)
 - `## Agile Board` — `type:`, `url:`, and a `## Agile Board → columns` markdown table populated **only** from the column names/labels confirmed in Step 2b. Never write placeholder or example values.
+- `## Mode transitions` — the mode→column map the board skill's `transition(mode)` reads at groom/design/build/review close-out. Board-IDs header (GitHub Projects: project node ID + Status field ID; Linear: team ID; Jira: project key; GitLab: none) then a `| Mode | Target column | Column ID |` table with one row each for groom, design, build, review. Column ID is the real option / state / status ID (GitLab: the label name) captured in Step 2b — never a placeholder. Suggest targets by case-insensitive substring synonyms (groom: Ready for Design, Design, Groomed, Refined, Ready; design: Ready for Build, Build, Ready for Dev, To do, Ready; build: In review, Review, Code review, QA, Testing; review: Approved, Ready to merge, Ready for release), falling back to the next real column after the previous mode's target (review never falls back and never suggests Done: no match → `no move`). A suggestion at or before the previous mode's target becomes `no move`. Show the whole map and confirm every row before saving. Boards with no columns (GitHub Issues, Notion, none): write every row as `no move`. On re-run, compare saved rows with the live board by ID, flag only renamed/broken rows, keep the rest.
 - `## Branching` — `model:` (github-flow / gitflow / trunk), `main:` (branch name), `pr_merge_strategy:`, `protected:` (list)
 - `## Deployment` — `provider:` and per-service target/image/deploy_cmd rows
 - `## Docs` — `home:` (`local` / `dedicated-repo` / `confluence` / `notion`) plus the appropriate path/URL field
 - `## Team defaults` — default assignees for eng and ops handles
 - `## System Docs` — see rules below
 - `## MCP` — see the MCP subsection later in this step
+
+When `type` is **Azure DevOps**, also record `Organisation:`, `Project:`, `Team:`, `Area path:`, `Work-item type:`, and `Closing state:` under `## Agile Board`, using only the values confirmed in Step 2b. The `columns` table maps `Column` to `Work-item state`. Organisation is the organisation name used in `https://dev.azure.com/<org>`. Omit these Azure-specific fields for other board types; their existing configuration stays unchanged.
 
 For the `## System Docs` section:
 - If the user answered **no** to the multi-repo question: omit the `## System Docs` section entirely (do not write it with blank values).
@@ -252,7 +255,7 @@ For the `## System Docs` section:
 
 ### `.copilot/team.md`
 
-Synthesize this file from the team roster the user gave in Step 2. The file is a markdown table with columns `Name | Role | GitHub | Linear | Jira | Notes` — one row per team member the user named. Also include `Default engineering lead:`, `Default domain expert:`, and `Default ops lead:` lines below the table populated from the roles the user assigned.
+Synthesize this file from the team roster the user gave in Step 2. The file is a markdown table with columns `Name | Role | GitHub | Linear | Jira | Azure DevOps | Notes` — one row per team member the user named. Populate Azure DevOps with the confirmed Azure identity (email) when that platform is selected; leave unused platform columns blank. Also include `Default engineering lead:`, `Default domain expert:`, and `Default ops lead:` lines below the table populated from the roles the user assigned.
 
 ### `.copilot/settings.json`
 
@@ -367,7 +370,7 @@ Architecture files:
 
 Methodology surfaces (always written):
 - ✅ Generated — `.github/copilot-instructions.md` — slim rule book + Context discovery + prompt-library pointer
-- ✅ Generated — `.github/prompts/` — 29 invokable slash commands (14 modes, 6 skills, 7 service-builder agent prompts, 2 named agents: `docs-writer`, `cross-repo-impact`)
+- ✅ Generated — `.github/prompts/` — 34 invokable slash commands (16 modes, 9 skills, 7 service-builder agent prompts, 2 named agents: `docs-writer`, `cross-repo-impact`)
 - ✅ Generated — `.github/instructions/` — 5 auto-attaching guidance files (`git`, `data-model`, `arch-drift`, `context-discovery`, `decisions`)
 - ✅ Generated — `.copilot/pai-orbit-config.md` — board, branch model, deploy targets, docs home, team conventions
 - ✅ Generated — `.copilot/team.md` — team members, owners, default assignees
@@ -469,11 +472,13 @@ mode_description() {
   case "$1" in
     arch)     echo "Declare and maintain system architecture — services, boundaries, data flow, constraints. Writes docs/architecture/ + ADRs." ;;
     build)    echo "Implement features and fixes. Code + updated docs. No architecture debate, no requirements writing." ;;
+    catchup)  echo "Read-only session-start briefing — what shipped, what is open, what is yours, what to pick next. Writes nothing; hands off to /build once an item is picked." ;;
     data)     echo "Data exploration and analysis session. Writes docs/reports/<topic>-<date>.md." ;;
     design)   echo "Technical design and trade-offs. Writes docs/features/*/design.md + ADRs. No implementation." ;;
     domain)   echo "Capture expert domain knowledge. Writes docs/domain/*.md." ;;
     groom)    echo "Groom feature requirements — purpose, scenarios, then acceptance criteria. Writes docs/features/*/requirements.md." ;;
     incident) echo "Production-incident fast path: triage → build → review → release → post-mortem. Trades thoroughness for speed." ;;
+    playwright) echo "Playwright automation from a test plan. Writes only inside the e2e directory; reports product bugs, never fixes them." ;;
     plan)     echo "Roadmap, prioritisation, and sprint scoping. Writes docs/plans/*.md." ;;
     release)  echo "Deployment session with preflight + post-deploy verification. Stay until healthy or explicitly rolled back." ;;
     review)   echo "Code review against the project's documented architecture, conventions, and requirements." ;;
@@ -491,11 +496,13 @@ mode_donot_line() {
   case "$1" in
     arch)     echo "Do NOT implement features or design specific solutions — that's \`/design\` or \`/build\`." ;;
     build)    echo "Do NOT debate architecture or re-design — that's \`/design\`. Do NOT write requirements — that's \`/groom\`." ;;
+    catchup)  echo "Do NOT edit files, create branches, move board items, or start implementing — that's \`/build\` once the developer picks an item." ;;
     data)     echo "Do NOT design feature implementations — that's \`/design\`. Do NOT execute deploys — that's \`/release\`." ;;
     design)   echo "Do NOT implement code — that's \`/build\`. Do NOT re-litigate requirements — that's \`/groom\`." ;;
     domain)   echo "Do NOT propose technical solutions or designs — those belong to \`/design\`." ;;
     groom)    echo "Do NOT propose solutions or implementations — that's \`/design\`. Do NOT write code — that's \`/build\`." ;;
     incident) echo "Do NOT plan new features — that's \`/plan\`. Do NOT refactor opportunistically — focus on the incident." ;;
+    playwright) echo "Do NOT edit app code or docs — only the e2e directory. Report product bugs; fixing them is \`/build\`." ;;
     plan)     echo "Do NOT design solutions for the items you're prioritising — that's \`/design\`." ;;
     release)  echo "Do NOT design new features mid-release — that's \`/design\`. Do NOT add scope." ;;
     review)   echo "Do NOT design replacements for the code under review — flag, don't rewrite." ;;
@@ -603,8 +610,8 @@ The path-scoped detail lives in `.github/instructions/arch-drift.instructions.md
 
 All mode and skill prompts live in `.github/prompts/`. Invoke them by typing `/<name>` in Copilot Chat. The slash-command picker prefixes them so kind is visible:
 
-- `[mode]` — pai-orbit working modes (14): `/arch`, `/build`, `/data`, `/design`, `/domain`, `/groom`, `/incident`, `/plan`, `/release`, `/review`, `/setup`, `/suggest-skills`, `/test`, `/ux` (`/setup` and `/suggest-skills` run in agent mode on Business tier)
-- `[skill]` — invokable procedures (6): `/analysis`, `/board`, `/data-model`, `/epic`, `/git`, `/simplify`
+- `[mode]` — pai-orbit working modes (16): `/arch`, `/build`, `/catchup`, `/data`, `/design`, `/domain`, `/groom`, `/incident`, `/plan`, `/playwright`, `/release`, `/review`, `/setup`, `/suggest-skills`, `/test`, `/ux` (`/setup` and `/suggest-skills` run in agent mode on Business tier)
+- `[skill]` — invokable procedures (7): `/analysis`, `/board`, `/data-model`, `/epic`, `/git`, `/process-map`, `/simplify`
 - `[agent]` — agent-mode prompts (9, Pro/Business agentic; Free regular):
   - Service builders (7): `/django-builder`, `/express-builder`, `/fastapi-builder`, `/generic-service-builder`, `/infra-builder`, `/nextjs-builder`, `/react-vite-builder`
   - Named sub-agents (2): `/docs-writer` (writes documentation; edits files in `docs/`), `/cross-repo-impact` (read-only cross-repo analysis; no file edits)
@@ -1153,15 +1160,15 @@ bash plugins/pai-orbit/build.sh
 ## What ships
 
 - `.github/copilot-instructions.md` — slim rule book + Context discovery + prompt-library pointer
-- `.github/prompts/*.prompt.md` — invokable slash commands (mode, skill, agent — 29 total)
+- `.github/prompts/*.prompt.md` — invokable slash commands (mode, skill, agent — 34 total)
 - `.github/instructions/*.instructions.md` — auto-attaching guidance (5 total)
 - `.husky/pre-commit.template` — opt-in commit-time lint + weak secret tripwire (husky variant)
 - `.pre-commit-config.yaml.template` — same enforcement scope, pre-commit-framework variant
 
 ## What's covered vs the Claude Code plugin
 
-- Full mode set (14) — arch, build, data, design, domain, groom, incident, plan, release, review, setup, suggest-skills, test, ux. `/setup` and `/suggest-skills` emit as agent-mode prompts (Business tier agentic; Free tier advisory).
-- Full skill set (6) — analysis, board, data-model, epic, git, simplify. `git` and `data-model` also render as always-attached instructions files.
+- Full mode set (16) — arch, build, catchup, data, design, domain, groom, incident, plan, playwright, release, review, setup, suggest-skills, test, ux. `/setup` and `/suggest-skills` emit as agent-mode prompts (Business tier agentic; Free tier advisory).
+- Full skill set (7) — analysis, board, data-model, epic, git, process-map, simplify. `git` and `data-model` also render as always-attached instructions files.
 - Named sub-agents (2) — `docs-writer` (edit tools), `cross-repo-impact` (read-only tools).
 - Service-builder templates (7) — django, express, fastapi, generic-service, infra, nextjs, react-vite.
 - ADR obligation rules — `.github/instructions/decisions.instructions.md` (always attached).
@@ -1169,6 +1176,7 @@ bash plugins/pai-orbit/build.sh
 ## Honest limitations vs Claude Code
 
 - No runtime hook system in Copilot Chat. `bash-guard` intent lives as advisory text in `.github/copilot-instructions.md` — Copilot usually obeys, no guarantee. The opt-in `.husky/pre-commit` adds real enforcement at commit time (lint + weak secret regex) but cannot block `git push --force`, `git add -A`, or shell `rm -rf` — those need Claude Code's PreToolUse, a pre-push hook, or server-side branch protection.
+- /build parallel streams: the orchestrator spawns task agents within the tool's agent cap; where parallel agents are unavailable (e.g. Free tier) it runs the same code, tests, docs layer order sequentially.
 - Agent runtime parity is tier-dependent. `mode: agent` prompts run agentically on Copilot Pro/Business; on Free they degrade to regular prompts that still give correct manual guidance.
 - No editor-specific files (D33). VS Code users follow the 4-line lint-on-save recipe in the adoption page.
 
@@ -1187,7 +1195,7 @@ This is the only install path for the Copilot adapter — Claude Code's and Curs
 
 Before 1.6.0 this adapter emitted a single reference file
 (`dist/copilot/.github/copilot-instructions.md`) that you copied into your project by
-hand. From 1.6.0 it emits an invokable slash-command set — 29 prompts
+hand. From 1.6.0 it emits an invokable slash-command set — 30 prompts
 (`.github/prompts/`), 5 auto-attaching instructions files (`.github/instructions/`), a
 slimmed rule book, and two opt-in commit-hook templates — installed by an `npx` CLI.
 
@@ -1222,29 +1230,56 @@ emit_service_builder_prompts
 emit_named_agent_prompts
 
 # Copilot prompt files are flat, self-contained files with no sibling-file
-# convention — a prompt can't resolve a relative "reference/docs-path-resolution.md"
-# pointer at runtime. Inline the referenced content as an appendix wherever a
-# mode/skill/agent prompt mentions it, so the file stays self-contained.
-if [ -f "$CORE_DIR/reference/docs-path-resolution.md" ]; then
-  # The reference doc carries its own `.claude/pai-orbit-config.md` mention —
-  # run it through the standard rewrite so it becomes `.copilot/` like the rest.
-  docs_path_resolution_content="$(rewrite_paths < "$CORE_DIR/reference/docs-path-resolution.md")"
+# convention — a prompt can't resolve a relative "reference/<name>.md" pointer at
+# runtime. Inline each referenced file from core/reference/ as an appendix
+# wherever a mode/skill/agent prompt mentions it, so the file stays self-contained.
+for ref in "$CORE_DIR"/reference/*.md; do
+  [ -f "$ref" ] || continue
+  ref_name="$(basename "$ref")"
+  # Appendix title = the reference file's H1, lower-cased.
+  ref_title="$(head -n 1 "$ref" | sed 's/^# *//' | tr '[:upper:]' '[:lower:]')"
+  # Reference docs may mention `.claude/pai-orbit-config.md` — run them through
+  # the standard rewrite so it becomes `.copilot/` like the rest.
+  ref_content="$(rewrite_paths < "$ref")"
   for f in "$DIST_DIR"/.github/prompts/*.prompt.md; do
     [ -f "$f" ] || continue
-    if grep -q "reference/docs-path-resolution.md" "$f"; then
+    if grep -q "reference/$ref_name" "$f"; then
       {
         echo ""
         echo "---"
         echo ""
-        echo "## Appendix: docs path resolution"
+        echo "## Appendix: $ref_title"
         echo ""
-        echo "Referenced above as \`reference/docs-path-resolution.md\` — inlined here since Copilot prompts are flat files with no sibling-file lookup:"
+        echo "Referenced above as \`reference/$ref_name\` — inlined here since Copilot prompts are flat files with no sibling-file lookup:"
         echo ""
-        echo "$docs_path_resolution_content"
+        echo "$ref_content"
       } >> "$f"
     fi
   done
-fi
+done
+
+# Skill-local references/ (e.g. security-scan/references/*.md): same flat-file
+# constraint, so inline each file into its OWN skill's prompt only. The
+# verify-dist.sh check fails the build if a prompt points at a references/ file
+# that has no appendix.
+for ref in "$CORE_DIR"/skills/*/references/*.md; do
+  [ -f "$ref" ] || continue
+  ref_name="$(basename "$ref")"
+  skill_name="$(basename "$(dirname "$(dirname "$ref")")")"
+  f="$DIST_DIR/.github/prompts/${skill_name}.prompt.md"
+  [ -f "$f" ] || continue
+  ref_title="$(head -n 1 "$ref" | sed 's/^# *//' | tr '[:upper:]' '[:lower:]')"
+  {
+    echo ""
+    echo "---"
+    echo ""
+    echo "## Appendix: $ref_title"
+    echo ""
+    echo "Referenced above as \`references/$ref_name\` — inlined here since Copilot prompts are flat files with no sibling-file lookup:"
+    echo ""
+    rewrite_paths < "$ref"
+  } >> "$f"
+done
 
 emit_skill_instructions
 emit_decisions_instructions

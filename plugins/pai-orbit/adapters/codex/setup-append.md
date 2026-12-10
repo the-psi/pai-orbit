@@ -41,6 +41,8 @@ repo=""
 
 Replace with your project's actual repo paths (one `case` arm per repo/service that has a `venv/` or `node_modules/` with the linter installed). Until this is filled in, the lint hooks exit early on line 28 and never actually run `ruff` / `eslint`.
 
+`update codex` preserves this block: it is copied from your existing script into the new release, so you do not need to redo it after an upgrade. Keep the `# --- CONFIGURE` / `# --- END CONFIGURE ---` marker lines — the update relies on them.
+
 ### 4. Verify TOML subagents load
 
 Run `/agent` to list the two subagents pai-orbit ships:
@@ -52,7 +54,7 @@ If either is missing, check `.codex/agents/docs-writer.toml` and `.codex/agents/
 
 ### 5. Initialise `.codex/config.toml`
 
-The adapter ships a `.codex/config.toml` template with pai-orbit's default approval policy (`on-request`), sandbox mode (`workspace-write`), and multi-agent bounds (`max_threads=4`, `max_depth=2`). Review these before your first session and adjust if your team runs in a stricter or more permissive posture.
+The adapter ships a `.codex/config.toml` template with pai-orbit's default approval policy (`on-request`), sandbox mode (`workspace-write`), and multi-agent bounds (in the `[agents]` table: `max_threads=4`, `max_depth=1`; `/build` runs a flat orchestrator within these, spawning task agents directly and closing finished ones; `max_depth` is enforced only on Codex's V1 multi-agent runtime, so on V2 the flat shape comes from `/build`'s instructions). Review these before your first session and adjust if your team runs in a stricter or more permissive posture.
 
 Any MCP servers you use (GitHub, Slack, Linear, etc.) can be added to the `[mcp_servers.<name>]` blocks in the same file. pai-orbit ships no MCP integrations by default.
 
