@@ -78,7 +78,7 @@
  * @typedef {object} StageResult  what an agent stage must return (contract/stage-result.schema.json)
  * @property {'done'|'needs_input'|'declined'|'failed'} status
  * @property {string} summary
- * @property {{question: string, why: string, options?: string[]}[]} [questions]
+ * @property {{question: string, why: string, options?: string[], recommended?: string, recommendedBecause?: string}[]} [questions]
  * @property {{decision: string, basis: string}[]} [assumptions]
  * @property {string[]} [artifacts]
  * @property {string} [reason]

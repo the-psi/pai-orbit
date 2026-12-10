@@ -16,6 +16,7 @@ const { slugify } = require('./workspace');
 const { inRole, roleNames } = require('./roles');
 const { FACTORY_MARK, decisionOf, isFactoryComment } = require('./decision');
 const { modelFor } = require('./config');
+const { cleanQuestions, suggestionLine } = require('./questions');
 
 const HOUR = 3600 * 1000;
 
@@ -807,14 +808,16 @@ class Factory {
 
   // ------------------------------------------------------------------ parking
 
-  async _parkForAnswer(run, stageName, questions) {
+  async _parkForAnswer(run, stageName, asked) {
+    const questions = cleanQuestions(asked);
     const who = this._roleNames('answer', run);
     const body = [
       `### The factory needs an answer to continue (stage: ${stageName})`,
       '',
       ...questions.map((q, i) => {
         const options = q.options && q.options.length ? `\n   Options: ${q.options.join(' / ')}` : '';
-        return `${i + 1}. **${q.question}**\n   Why it matters: ${q.why}${options}`;
+        const suggestion = suggestionLine(q);
+        return `${i + 1}. **${q.question}**\n   Why it matters: ${q.why}${options}${suggestion ? `\n   ${suggestion}` : ''}`;
       }),
       '',
       `Reply in one comment on this ticket. Only a reply from ${who} is used.`,

@@ -12,11 +12,13 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["question", "why"],
+        "required": ["question", "why", "recommended"],
         "properties": {
           "question": { "type": "string" },
           "why": { "type": "string" },
-          "options": { "type": "array", "items": { "type": "string" } }
+          "options": { "type": "array", "items": { "type": "string" } },
+          "recommended": { "type": "string" },
+          "recommendedBecause": { "type": "string" }
         }
       }
     },

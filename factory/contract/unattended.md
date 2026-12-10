@@ -42,6 +42,12 @@ experiences.
   code is built and can be changed later, choose the option you would recommend, and record it in
   `assumptions` with your reason.
 - Answers in `decisions-log.md` are settled. Do not ask them again.
+- **Say what you would choose.** For each question, set `recommended` to the answer you would pick
+  and `recommendedBecause` to one sentence that names what it rests on: the code, a document, the
+  ticket, or common practice for this kind of product. When you give `options`, `recommended` is
+  the exact text of one of them. When you have no honest basis for a preference, set `recommended`
+  to an empty string; never invent a reason. A recommendation is advice to the person who answers.
+  It is not a decision: do not act on it, and do not treat it as confirmed in a later stage.
 
 ## 3. Forbidden — never do these
 
@@ -79,8 +85,9 @@ Your final answer must be the structured result and nothing else. Its fields:
 
 - `status` — `done`, `needs_input`, `declined`, or `failed`.
 - `summary` — what you did in this stage, in a few plain sentences.
-- `questions` — for `needs_input`: each with `question`, `why` (what it blocks), and `options` when
-  you can suggest some.
+- `questions` — for `needs_input`: each with `question`, `why` (what it blocks), `options` when
+  you can suggest some, `recommended` (the answer you would pick, or an empty string) and
+  `recommendedBecause` (one sentence, when you recommend).
 - `assumptions` — every decision you took without a person: `decision` and `basis`.
 - `artifacts` — repository-relative paths of the files you wrote or changed.
 - `reason` — for `declined` or `failed`.

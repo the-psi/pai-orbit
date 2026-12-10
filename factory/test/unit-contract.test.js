@@ -66,7 +66,11 @@ test('the schema describes every field the contract tells the agent to return', 
   for (const field of ['status', 'summary', 'questions', 'assumptions', 'artifacts', 'reason', 'size']) {
     assert.ok(schema.properties[field], `schema has ${field}`);
   }
-  assert.deepEqual(schema.properties.questions.items.required, ['question', 'why']);
+  assert.deepEqual(schema.properties.questions.items.required, ['question', 'why', 'recommended']);
+  for (const key of ['recommended', 'recommendedBecause']) {
+    assert.equal(schema.properties.questions.items.properties[key].type, 'string');
+    assert.ok(fs.readFileSync(CONTRACT_FILE, 'utf8').includes(`\`${key}\``), `the contract explains ${key}`);
+  }
   assert.deepEqual(schema.properties.assumptions.items.required, ['decision', 'basis']);
   for (const key of ['files', 'changedLines', 'services', 'paths']) {
     assert.ok(schema.properties.size.properties[key], `size has ${key}`);

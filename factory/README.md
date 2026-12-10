@@ -66,7 +66,7 @@ All five names can be changed in the config.
 |---|---|
 | Give a raw ticket to the factory | Add the `factory-ready` label. The factory grooms it first |
 | Give an already groomed ticket to the factory | Add the `factory-groomed` label instead, and put the path to its `requirements.md` in the ticket description. The factory starts at design |
-| Answer a question | Reply in a comment on the ticket |
+| Answer a question | Reply in a comment on the ticket. Where the agent has a basis, the question shows what it would choose and why. That is a suggestion only: the factory never uses it as the answer |
 | Approve requirements, design or release | Comment `/approve` on the ticket |
 | Send requirements or design back | Comment `/reject <what to change>` |
 | Approve the code | Submit an approving review on the pull request |

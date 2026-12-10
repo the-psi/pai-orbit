@@ -600,6 +600,7 @@
       it.appendChild(el('b', null, (i + 1) + '. ' + (q.question || '')));
       if (q.why) it.appendChild(el('div', 'basis', 'Why it matters: ' + q.why));
       if (q.options && q.options.length) it.appendChild(el('div', 'basis', 'Suggested options: ' + q.options.join(' · ')));
+      if (q.recommended) it.appendChild(el('div', 'basis', 'The agent would choose: ' + q.recommended + (q.recommendedBecause ? ' (' + q.recommendedBecause + ')' : '') + '. This is a suggestion only; your answer decides.'));
       wrap.appendChild(it);
     });
     return sheet(wrap);
