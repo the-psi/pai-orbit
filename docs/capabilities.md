@@ -149,10 +149,11 @@ Reviews a feature's requirements for testability, produces a structured test pla
 **Writes:** docs/wip/review-\*.md, docs/wip/security-review-\*.md  
 **Switch to:** `/build` for fixes, `/design` for architecture decisions
 
-Two sub-modes:
+Sub-modes and targets:
 - `/review` — full review: architecture conformance against `constraints.md`, conventions from CLAUDE.md, requirements match, safety
 - `/review security` — security-focused pass: full OWASP Top 10 checklist (injection, auth, authorisation, secrets, input validation, dependencies, cryptography, cloud/IAM). Critical and High findings block merge.
 - `/review full` — both passes in sequence
+- `/review <PR number | PR URL>` — review that specific PR (looked up across the repos of the setup; never guessed from the current branch)
 
 Produces sign-off documents the architect or tech lead can reference as an approval record.
 
