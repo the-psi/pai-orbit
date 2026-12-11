@@ -1,0 +1,1068 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agentic Factory</title>
+<style id="boardcss">
+  :root {
+    --bg: #f5f6f8; --panel: #ffffff; --ink: #1c2330; --muted: #5d6878; --line: #dfe3ea;
+    --accent: #2459d6; --ok: #1a7f4b; --warn: #a15c00; --bad: #b3261e; --person: #7a3fc4;
+    --chip: #eef1f6; --shadow: 0 1px 2px rgba(20, 30, 50, .08), 0 4px 14px rgba(20, 30, 50, .06);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #12151b; --panel: #1b2029; --ink: #e8ecf3; --muted: #9aa6b8; --line: #2c3442;
+      --accent: #7aa2ff; --ok: #58c98b; --warn: #e3a64a; --bad: #ff8a80; --person: #c39bff;
+      --chip: #262d39; --shadow: 0 1px 2px rgba(0, 0, 0, .4);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    display: flex; flex-direction: column; overflow: hidden; }
+  header { flex: none; padding: 12px 16px 10px; border-bottom: 1px solid var(--line); background: var(--panel); }
+  .top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; }
+  h1 { font-size: 17px; margin: 0; font-weight: 650; }
+  .project { color: var(--muted); }
+  .spacer { flex: 1; }
+  .updated { color: var(--muted); font-size: 12px; }
+  .facts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .fact { background: var(--chip); border-radius: 8px; padding: 6px 12px; min-width: 120px; flex: 1 1 130px; max-width: 320px; }
+  .fact b { display: block; font-size: 16px; font-weight: 650; }
+  .fact span { color: var(--muted); font-size: 12px; }
+  .bar { height: 4px; background: var(--line); border-radius: 2px; margin-top: 5px; overflow: hidden; }
+  .bar i { display: block; height: 100%; background: var(--accent); }
+  .banner { margin-top: 10px; padding: 7px 10px; border-radius: 8px; font-weight: 600; }
+  .banner.paused { background: color-mix(in srgb, var(--warn) 18%, transparent); color: var(--warn); }
+  .banner.error { background: color-mix(in srgb, var(--bad) 16%, transparent); color: var(--bad); }
+  .banner.trial { background: var(--chip); color: var(--muted); font-weight: 500; }
+  main { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 12px 16px 8px; }
+  /* Five columns share the width; on a narrow window the board scrolls sideways. */
+  .board { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(5, minmax(200px, 1fr)); gap: 12px; overflow-x: auto; overflow-y: hidden; }
+  .board.none { display: block; }
+  .col { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: color-mix(in srgb, var(--panel) 55%, transparent); border: 1px solid var(--line); border-radius: 10px; }
+  .col.has { background: color-mix(in srgb, var(--panel) 80%, transparent); }
+  .col h2 { flex: none; font-size: 11.5px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin: 0; padding: 10px 12px 8px; display: flex; justify-content: space-between; gap: 6px; border-bottom: 1px solid var(--line); }
+  .col h2 .n { background: var(--chip); border-radius: 9px; padding: 0 7px; font-weight: 600; }
+  .col.has h2 { color: var(--ink); }
+  .cards { flex: 1; min-height: 0; overflow-y: auto; padding: 8px; }
+  .legend { flex: none; }
+  @media (max-width: 760px) {
+    html, body { height: auto; } body { overflow: visible; }
+    .board { grid-template-columns: 1fr; overflow: visible; }
+    .col:not(.has) { display: none; }
+    .cards { overflow: visible; }
+  }
+  .card { width: 100%; text-align: left; font: inherit; color: inherit; background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--line); border-radius: 8px; padding: 9px 10px; margin-bottom: 8px; cursor: pointer; box-shadow: var(--shadow); display: block; }
+  .card:hover, .card:focus-visible { border-color: var(--accent); outline: none; }
+  .card.working { border-left-color: var(--accent); }
+  .card.person { border-left-color: var(--person); }
+  .card.done { border-left-color: var(--ok); }
+  .card.returned { border-left-color: var(--bad); }
+  .card .id { color: var(--muted); font-size: 12px; }
+  .card .title { font-weight: 600; margin: 1px 0 6px; overflow-wrap: anywhere; }
+  .state { font-size: 12.5px; }
+  .state.working { color: var(--accent); }
+  .state.person { color: var(--person); font-weight: 600; }
+  .state.done { color: var(--ok); }
+  .state.returned { color: var(--bad); }
+  .meta { color: var(--muted); font-size: 12px; margin-top: 6px; display: flex; flex-wrap: wrap; gap: 2px 10px; }
+  .meta span { white-space: nowrap; }
+  .doing { margin-top: 5px; font-size: 12.5px; color: var(--ink); background: var(--chip); border-radius: 6px; padding: 4px 7px; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .pulse { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); margin-right: 5px; animation: pulse 1.4s infinite; }
+  @keyframes pulse { 50% { opacity: .25; } }
+  @media (prefers-reduced-motion: reduce) { .pulse { animation: none; } }
+  .empty { color: var(--muted); padding: 30px 6px; text-align: center; }
+  aside { position: fixed; inset: 0 0 0 auto; width: min(560px, 100%); background: var(--panel); border-left: 1px solid var(--line); box-shadow: var(--shadow); transform: translateX(105%); transition: transform .18s ease; z-index: 5; display: flex; flex-direction: column; }
+  aside.open { transform: none; }
+  @media (prefers-reduced-motion: reduce) { aside { transition: none; } }
+  .ahead { padding: 14px 16px; border-bottom: 1px solid var(--line); display: flex; gap: 10px; align-items: flex-start; }
+  .ahead h3 { margin: 0; font-size: 16px; overflow-wrap: anywhere; }
+  .close { margin-left: auto; font: inherit; background: var(--chip); color: var(--ink); border: 0; border-radius: 6px; padding: 5px 10px; cursor: pointer; }
+  .abody { padding: 12px 16px 30px; overflow-y: auto; }
+  .legend { color: var(--muted); font-size: 12px; margin: 8px 0 0; }
+
+  .me { color: var(--muted); font-size: 12px; }
+  .setbtn { font: inherit; font-size: 12.5px; color: var(--ink); background: var(--chip); border: 1px solid var(--line); border-radius: 7px; padding: 3px 11px; cursor: pointer; }
+  .setbtn:hover { border-color: var(--accent); }
+  .set h4 { margin: 18px 0 6px; font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+  .set h4:first-child { margin-top: 0; }
+  .set table { width: 100%; border-collapse: collapse; }
+  .set td { padding: 6px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .set td:first-child { width: 44%; color: var(--muted); padding-right: 10px; }
+  .set .on { color: var(--ok); font-weight: 600; } .set .off { color: var(--muted); }
+  .set .foot { color: var(--muted); font-size: 12.5px; margin-top: 16px; }
+  .cta { margin-top: 7px; font-size: 12.5px; font-weight: 600; color: var(--person); }
+  .cta.sent { color: var(--muted); font-weight: 500; }
+  /* A card's colour is its state. The badge says the same in words, so colour is never the only cue. */
+  :root { --needs: #b45309; --working: #2459d6; --queued: #5d6878; --okc: #1a7f4b; --ret: #b3261e; }
+  @media (prefers-color-scheme: dark) { :root { --needs: #f0b35a; --working: #7aa2ff; --queued: #9aa6b8; --okc: #58c98b; --ret: #ff8a80; } }
+  .card { border-left-width: 1px; padding: 10px 12px 11px; }
+  .card.t-needs { --c: var(--needs); } .card.t-working { --c: var(--working); } .card.t-queued { --c: var(--queued); }
+  .card.t-done { --c: var(--okc); } .card.t-returned { --c: var(--ret); }
+  .card[class*="t-"] { background: color-mix(in srgb, var(--c) 9%, var(--panel)); border-color: color-mix(in srgb, var(--c) 38%, var(--line)); }
+  .card[class*="t-"]:hover, .card[class*="t-"]:focus-visible { border-color: var(--c); }
+  .card.t-needs { box-shadow: 0 0 0 1px color-mix(in srgb, var(--c) 45%, transparent), var(--shadow); }
+  .badge { display: inline-block; font-size: 10.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #fff; background: var(--c, var(--queued)); border-radius: 4px; padding: 2px 7px; }
+  @media (prefers-color-scheme: dark) { .badge { color: #12151b; } }
+  .chead { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+  .chead .id { margin-left: auto; }
+  .state, .state.working, .state.person, .state.done, .state.returned { color: var(--ink); font-weight: 500; }
+  .steps { display: flex; align-items: center; margin: 9px 0 4px; }
+  .steps i { flex: none; width: 9px; height: 9px; border-radius: 50%; border: 2px solid color-mix(in srgb, var(--c) 45%, var(--line)); background: var(--panel); }
+  .steps i.on { background: var(--c); border-color: var(--c); }
+  .steps i.now { background: var(--panel); border-color: var(--c); box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 28%, transparent); }
+  .steps b { flex: 1; height: 2px; background: color-mix(in srgb, var(--c) 30%, var(--line)); }
+  .steps b.on { background: var(--c); }
+  .stepname { font-size: 12px; color: var(--muted); }
+  .cta { color: var(--c); }
+  .key { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 10px; font-size: 12px; color: var(--muted); align-items: center; }
+  .key span { display: inline-flex; align-items: center; gap: 6px; }
+  .key i { width: 11px; height: 11px; border-radius: 3px; display: inline-block; }
+</style>
+<!-- The ticket page has its own style sheet. Only one of the two sheets is on at a time (see mode()
+     in the second script), so the board and the ticket page cannot disturb each other's styles. -->
+<style id="ticketcss">
+  :root {
+    --bg: #f4f5f7; --card: #ffffff; --ink: #1c2330; --soft: #5b6676; --line: #dfe3ea;
+    --accent: #2456d6; --needs: #b45309; --needs-bg: #fff4e0; --ok: #17803d; --ok-bg: #e6f5ec;
+    --agent: #5b3fc4; --agent-bg: #efeafd; --you: #2456d6; --you-bg: #e7eefc; --grey-bg: #eceff3;
+    --bad: #a3261d; --bad-bg: #fdecea;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 "Segoe UI", system-ui, sans-serif; }
+  button { font: inherit; cursor: pointer; }
+  a { color: var(--accent); }
+  [hidden] { display: none !important; }
+  .wrap { max-width: 900px; margin: 0 auto; padding: 0 16px; }
+  .full { padding: 0 16px; }
+
+  /* zone 1: where it is */
+  /* stays at the top of the window while the page scrolls */
+  .head { background: var(--card); border-bottom: 1px solid var(--line); padding: 10px 0; position: sticky; top: 0; z-index: 5; box-shadow: 0 2px 8px rgba(0, 0, 0, .05); }
+  .toprow { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .links { display: flex; gap: 12px; font-size: 13px; }
+  .crumb { color: var(--soft); font-size: 13px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .backbtn { background: var(--grey-bg); border: none; border-radius: 6px; padding: 5px 10px; font-weight: 600; }
+  .head h1 { font-size: 18px; margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* progress line: dots joined by a line, like the board card, with the step names under them */
+  .steps { display: flex; max-width: 760px; margin: 12px auto 0; }
+  .why { text-align: center; font-size: 13px; color: var(--soft); margin-top: 6px; }
+  .why:empty { display: none; }
+  .step { flex: 1 1 0; position: relative; text-align: center; font-size: 12px; color: var(--soft); }
+  /* the line runs from the dot before to this dot; green once this step is reached */
+  .step::before { content: ''; position: absolute; top: 8px; left: -50%; width: 100%; height: 2px; background: var(--line); }
+  .step:first-child::before { display: none; }
+  .step .dot { position: relative; z-index: 1; display: block; width: 18px; height: 18px; margin: 0 auto 4px; border-radius: 50%; background: #fff; border: 2px solid var(--line); color: #fff; font-size: 11px; line-height: 14px; font-weight: 700; text-align: center; }
+  .step small { display: block; font-size: 11px; font-weight: 400; }
+  .step.done::before, .step.now::before, .step.stop::before { background: var(--ok); }
+  .step.done { color: var(--ok); }
+  .step.done .dot { background: var(--ok); border-color: var(--ok); }
+  .step.now { color: var(--ink); font-weight: 700; }
+  .step.now .dot { border: 5px solid var(--ink); animation: pulse 1.6s ease-out infinite; }
+  @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(28, 35, 48, .45); } 70% { box-shadow: 0 0 0 9px rgba(28, 35, 48, 0); } 100% { box-shadow: 0 0 0 0 rgba(28, 35, 48, 0); } }
+  @media (prefers-reduced-motion: reduce) { .step.now .dot { animation: none; } }
+  .step.stop { color: var(--bad); font-weight: 700; }
+  .step.stop .dot { background: var(--bad); border-color: var(--bad); }
+  /* the ticket's state, as a pill beside the title */
+  .now-line { border-radius: 999px; padding: 3px 12px; font-size: 13px; font-weight: 600; white-space: nowrap; background: var(--grey-bg); }
+  .now-line.needs { background: var(--needs-bg); color: var(--needs); }
+  .now-line.working { background: var(--you-bg); color: var(--you); }
+  .now-line.done { background: var(--ok-bg); color: var(--ok); }
+  .now-line.returned { background: var(--bad-bg); color: var(--bad); }
+  .meta { color: var(--soft); font-size: 13px; margin-left: auto; display: flex; gap: 16px; flex-wrap: wrap; }
+
+  /* zone 2: what you must do */
+  section.box { background: var(--card); border: 1px solid var(--line); border-radius: 10px; margin-top: 16px; padding: 16px 18px; }
+  section.box.todo { border-color: #e9b866; }
+  section.box > h2 { font-size: 16px; margin: 0 0 4px; }
+  .help { color: var(--soft); font-size: 13px; margin: 0 0 10px; }
+  .facts2 { margin: 6px 0 12px; padding: 0; list-style: none; }
+  .facts2 li { padding: 3px 0; }
+  .acts { display: flex; gap: 8px; flex-wrap: wrap; }
+  .dec { border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; margin-top: 10px; }
+  .dec.open { border-color: #e9b866; background: #fffcf5; }
+  .dec .top { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+  .dec .num { font-weight: 700; color: var(--soft); min-width: 34px; }
+  .dec .q { font-weight: 600; flex: 1 1 300px; }
+  .pill { font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: 999px; white-space: nowrap; }
+  .pill.open { background: var(--needs-bg); color: var(--needs); }
+  .pill.you { background: var(--you-bg); color: var(--you); }
+  .pill.agent { background: var(--agent-bg); color: var(--agent); }
+  .sub { color: var(--soft); font-size: 13px; margin: 6px 0 0 44px; }
+  .opts { margin: 10px 0 0 44px; display: flex; flex-direction: column; gap: 6px; }
+  .opt { text-align: left; background: #fff; border: 1px solid var(--line); border-radius: 7px; padding: 8px 12px; display: flex; gap: 10px; align-items: center; }
+  .opt:hover { border-color: var(--accent); }
+  .opt.sel { border-color: var(--accent); background: var(--you-bg); font-weight: 600; }
+  .opt .dot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid #9aa5b5; flex: none; }
+  .opt.sel .dot { border-color: var(--accent); background: var(--accent); box-shadow: inset 0 0 0 2px #fff; }
+  .opt .rec { margin-left: auto; flex: none; font-size: 11px; font-weight: 600; color: var(--agent); background: var(--agent-bg); border-radius: 10px; padding: 2px 9px; }
+  .suggest { margin: 8px 0 0 44px; font-size: 13px; color: var(--agent); background: var(--agent-bg); border-radius: 7px; padding: 7px 12px; }
+  .suggest b { font-weight: 600; }
+  .note { margin: 8px 0 0 44px; }
+  .note input, .backbox textarea { width: 100%; border: 1px solid var(--line); border-radius: 7px; padding: 8px 10px; font: inherit; background: #fff; }
+  .linkbtn { background: none; border: none; color: var(--accent); padding: 0; font-size: 13px; text-decoration: underline; margin: 6px 0 0 44px; }
+
+  /* zone 3: details, one row each */
+  section.box.rows { padding: 4px 0; }
+  .row { display: flex; gap: 12px; align-items: center; width: 100%; text-align: left; background: none; border: none; border-top: 1px solid var(--line); padding: 13px 18px; }
+  .row:first-child { border-top: none; }
+  .row:hover { background: #f8f9fb; }
+  .row .name { font-weight: 600; width: 170px; flex: none; }
+  .row .sum { flex: 1; color: var(--soft); font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .row .go { color: var(--accent); font-weight: 600; font-size: 13px; white-space: nowrap; }
+
+  /* the side reader */
+  .shade { position: fixed; inset: 0; background: rgba(20, 26, 38, .35); z-index: 10; }
+  .reader { position: fixed; top: 0; right: 0; bottom: 0; width: min(820px, 64vw); background: var(--card); border-left: 1px solid var(--line); box-shadow: -8px 0 24px rgba(0,0,0,.12); z-index: 20; display: flex; flex-direction: column; }
+  .reader .rh { display: flex; gap: 12px; align-items: center; padding: 14px 18px 10px; }
+  .reader .rh h2 { font-size: 18px; margin: 0; flex: 1; }
+  .closebtn { background: var(--grey-bg); border: none; border-radius: 6px; padding: 6px 12px; font-weight: 600; }
+  .tabs { display: flex; gap: 4px; flex-wrap: wrap; border-bottom: 1px solid var(--line); padding: 0 14px; }
+  .tab { background: none; border: none; border-bottom: 3px solid transparent; padding: 6px 10px; color: var(--soft); }
+  .tab.on { color: var(--ink); font-weight: 600; border-bottom-color: var(--accent); }
+  .rbody { flex: 1; overflow-y: auto; padding: 14px 18px 180px; }
+  .path { font-family: Consolas, monospace; font-size: 12px; color: var(--soft); margin-bottom: 8px; }
+  .doc { font-size: 14px; }
+  .doc h2, .doc h3, .doc h4, .doc h5 { margin: 14px 0 4px; font-size: 15px; }
+  .doc p { margin: 6px 0; }
+  .doc code { background: var(--grey-bg); border-radius: 4px; padding: 0 4px; font-size: 13px; }
+  .doc pre { background: var(--grey-bg); border-radius: 6px; padding: 10px; overflow-x: auto; }
+  .doc pre code { background: none; padding: 0; }
+  .doc table { border-collapse: collapse; margin: 8px 0; }
+  .doc th, .doc td { border: 1px solid var(--line); padding: 4px 8px; text-align: left; }
+  .doc blockquote { margin: 6px 0; padding-left: 10px; border-left: 3px solid var(--line); color: var(--soft); }
+  .okn { background: var(--ok-bg); color: var(--ok); border-radius: 8px; padding: 8px 12px; font-weight: 600; }
+  .badn { background: var(--bad-bg); color: var(--bad); border-radius: 8px; padding: 8px 12px; font-weight: 600; }
+  ul.crit { list-style: none; margin: 0; padding: 0; }
+  ul.crit li { padding: 9px 4px; border-top: 1px solid var(--line); }
+  ul.crit li:first-child { border-top: none; }
+  ol.acts { list-style: none; margin: 6px 0 0; padding: 0; max-height: 260px; overflow-y: auto; font-size: 13px; }
+  ol.acts time { color: var(--soft); margin-right: 8px; }
+  ol.hist { list-style: none; margin: 0; padding: 0; }
+  ol.hist li { padding: 8px 0; border-top: 1px solid var(--line); }
+  ol.hist li:first-child { border-top: none; }
+  ol.hist time { color: var(--soft); font-size: 12px; display: inline-block; min-width: 130px; }
+  ol.hist .more { color: var(--soft); font-size: 13px; margin-left: 134px; }
+  ol.hist details { margin-left: 134px; font-size: 13px; }
+  .live { background: var(--you-bg); border-radius: 8px; padding: 10px 14px; margin-bottom: 10px; font-size: 13px; }
+  h3.grp { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--soft); margin: 18px 0 0; }
+  h3.grp:first-child { margin-top: 0; }
+
+  /* the bar with the buttons: always visible, also above the reader */
+  .spacer { height: 130px; }
+  .bar { position: fixed; left: 0; right: 0; bottom: 0; background: var(--card); border-top: 1px solid var(--line); box-shadow: 0 -4px 14px rgba(0,0,0,.08); z-index: 30; }
+  .bar .in { max-width: 900px; margin: 0 auto; padding: 12px 16px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .bar .say { flex: 1 1 240px; font-size: 14px; }
+  .bar .say small { display: block; color: var(--soft); }
+  .btn { border-radius: 8px; padding: 9px 16px; border: 1px solid var(--line); background: #fff; font-weight: 600; text-decoration: none; color: var(--ink); }
+  .btn.yes { background: var(--ok); border-color: var(--ok); color: #fff; }
+  .btn.no { color: var(--bad); border-color: #e3b4b0; }
+  .btn.read { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+  .backbox { width: 100%; }
+  .toast { background: var(--ok-bg); color: var(--ok); border-radius: 8px; padding: 10px 14px; font-weight: 600; width: 100%; }
+  .err { background: var(--bad-bg); color: var(--bad); border-radius: 8px; padding: 8px 12px; width: 100%; }
+  @media (max-width: 700px) {
+    .sub, .opts, .note, .suggest, .linkbtn { margin-left: 0; }
+    ol.hist .more, ol.hist details { margin-left: 0; }
+    .reader { width: 100%; }
+    .row .name { width: 120px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <h1>Agentic Factory</h1>
+    <span class="project" id="project"></span>
+    <span class="spacer"></span>
+    <button class="setbtn" id="setbtn" type="button">Settings</button>
+    <span class="me" id="me"></span>
+    <span class="updated" id="updated">Loading…</span>
+  </div>
+  <div class="facts" id="facts"></div>
+  <div class="key" aria-label="What the card colours mean">
+    <span><i style="background:var(--needs)"></i>Needs you</span>
+    <span><i style="background:var(--working)"></i>Agent working</span>
+    <span><i style="background:var(--queued)"></i>Queued</span>
+    <span><i style="background:var(--okc)"></i>Done</span>
+    <span><i style="background:var(--ret)"></i>Returned to people</span>
+  </div>
+  <div id="banners"></div>
+</header>
+<main>
+  <div class="board" id="board"></div>
+  <p class="legend">A ticket marked "Review" is waiting for a person. Open it to read what is being asked and decide. Every decision is also written on the ticket.</p>
+</main>
+<!-- The Settings panel. -->
+<aside id="panel" aria-hidden="true">
+  <div class="ahead"><div><div class="id" id="pid"></div><h3 id="ptitle"></h3></div><button class="close" id="close">Close</button></div>
+  <div class="abody" id="pbody"></div>
+</aside>
+<!-- The ticket page: one ticket, opened from a card (#t=<id>) or after sign-in (#review=<id>). -->
+<div id="ticketView" hidden>
+  <div class="head"><div class="full">
+    <div class="toprow">
+      <div class="crumb" id="crumb"></div>
+      <h1 id="ttitle"></h1>
+      <div class="links" id="links"></div>
+      <div class="now-line" id="now"></div>
+      <div class="meta" id="meta"></div>
+    </div>
+    <div class="steps" id="steps"></div>
+    <div class="why" id="nowWhy"></div>
+  </div></div>
+  <div class="wrap">
+    <section class="box todo" id="todo" hidden>
+      <h2 id="todoTitle"></h2>
+      <p class="help" id="todoHelp"></p>
+      <div id="todoBody"></div>
+    </section>
+    <section class="box rows" id="rows"></section>
+    <div class="spacer"></div>
+  </div>
+  <div class="shade" id="shade" hidden></div>
+  <aside class="reader" id="reader" hidden>
+    <div class="rh"><h2 id="rdTitle"></h2><button class="closebtn" id="rdClose" type="button">✕ Close</button></div>
+    <div class="tabs" id="rdTabs" hidden></div>
+    <div class="rbody" id="rdBody"></div>
+  </aside>
+  <div class="bar"><div class="in" id="bar"></div></div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  // ticket id -> the "waiting since" time a decision was sent for. The ticket page fills it, so
+  // the card can say the decision is recorded.
+  var decided = window.factoryDecided = {};
+
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined && text !== null) n.textContent = text;
+    return n;
+  }
+  function money(n) { return 'USD ' + Number(n || 0).toFixed(2); }
+  function ago(iso) {
+    if (!iso) return '';
+    var s = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 1000));
+    if (s < 60) return s + 's';
+    if (s < 3600) return Math.round(s / 60) + ' min';
+    if (s < 172800) return (s / 3600).toFixed(1) + ' h';
+    return Math.round(s / 86400) + ' days';
+  }
+  function clock(iso) {
+    var d = new Date(iso);
+    return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ' ' + d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  }
+  function tone(t) {
+    if (t.status === 'done') return 'done';
+    if (t.column === 'Returned') return 'returned';
+    if (t.needsPerson) return 'person';
+    if (t.workingSince) return 'working';
+    return '';
+  }
+  function safeLink(url, label) {
+    if (!/^https?:\/\//i.test(url || '')) return null;
+    var a = el('a', null, label);
+    a.href = url; a.target = '_blank'; a.rel = 'noopener noreferrer';
+    return a;
+  }
+
+  function renderFacts(o) {
+    var f = $('facts'); f.textContent = '';
+    var active = o.tickets.filter(function (t) { return ['running', 'waiting_answer', 'waiting_approval'].indexOf(t.status) !== -1; });
+    var working = o.tickets.filter(function (t) { return t.workingSince; }).length;
+    var waiting = o.tickets.filter(function (t) { return t.needsPerson; }).length;
+    var done = o.tickets.filter(function (t) { return t.status === 'done'; }).length;
+    function fact(big, small, share) {
+      var d = el('div', 'fact'); d.appendChild(el('b', null, big)); d.appendChild(el('span', null, small));
+      if (share !== undefined) { var b = el('div', 'bar'); var i = el('i'); i.style.width = Math.min(100, Math.round(share * 100)) + '%'; b.appendChild(i); d.appendChild(b); }
+      f.appendChild(d);
+    }
+    fact(String(working), 'agent working now (limit ' + o.concurrency + ')');
+    fact(String(waiting), waiting === 1 ? 'ticket waiting for a person' : 'tickets waiting for a person');
+    fact(String(active.length), 'in progress');
+    fact(String(done), 'released');
+    fact(money(o.spentTodayUsd), 'spent today of ' + money(o.dailyLimitUsd), o.dailyLimitUsd ? o.spentTodayUsd / o.dailyLimitUsd : 0);
+    var gates = ['requirements', 'design', 'merge', 'release'].filter(function (g) { return o.gates[g]; });
+    fact(String(gates.length), 'approval stops: ' + gates.join(', '));
+  }
+
+  function renderBanners(o) {
+    var b = $('banners'); b.textContent = '';
+    if (o.paused) b.appendChild(el('div', 'banner paused', 'The factory is paused. Stages in flight finish; no new stage starts.'));
+    if (o.singleAccountTrial) b.appendChild(el('div', 'banner trial', 'Single-account trial mode is on: the factory and the approver share one account.'));
+  }
+
+  var BADGE = { needs: 'Needs you', working: 'Working', queued: 'Queued', done: 'Done', returned: 'Returned' };
+
+  // Seven dots: filled up to the step the ticket has reached, with the current one ringed.
+  function stepDots(t) {
+    var wrap = el('div', 'steps');
+    var names = t.stepNames || [];
+    var finished = t.stepIndex >= names.length;
+    names.forEach(function (name, i) {
+      if (i > 0) wrap.appendChild(el('b', i <= t.stepIndex ? 'on' : null));
+      var dot = el('i', finished || i < t.stepIndex ? 'on' : (i === t.stepIndex ? 'now' : null));
+      dot.title = name;
+      wrap.appendChild(dot);
+    });
+    wrap.setAttribute('role', 'img');
+    wrap.setAttribute('aria-label', finished ? 'All ' + names.length + ' steps done' : 'Step ' + (t.stepIndex + 1) + ' of ' + names.length + ': ' + t.stepName);
+    return wrap;
+  }
+
+  function card(t) {
+    var c = el('button', 'card t-' + (t.tone || 'queued'));
+    c.type = 'button';
+    var head = el('div', 'chead');
+    head.appendChild(el('span', 'badge', BADGE[t.tone] || 'Queued'));
+    head.appendChild(el('span', 'id', '#' + t.id + (t.startedGroomed ? ' · groomed by a person' : '')));
+    c.appendChild(head);
+    c.appendChild(el('div', 'title', t.title || '(no title)'));
+    var s = el('div', 'state');
+    if (t.workingSince) s.appendChild(el('span', 'pulse'));
+    s.appendChild(document.createTextNode(t.state + (t.workingSince ? ' · ' + ago(t.workingSince) : '') + (t.needsPerson && t.waitingSince ? ' · ' + ago(t.waitingSince) : '')));
+    c.appendChild(s);
+    if (t.doingNow) c.appendChild(el('div', 'doing', t.doingNow));
+    if (t.tone !== 'done') {
+      c.appendChild(stepDots(t));
+      var total = (t.stepNames || []).length;
+      c.appendChild(el('div', 'stepname', (t.tone === 'returned' ? 'Stopped at step ' : 'Step ') + Math.min(total, t.stepIndex + 1) + ' of ' + total + ' · ' + t.stepName));
+    }
+    var m = el('div', 'meta');
+    m.appendChild(el('span', null, money(t.costUsd)));
+    if (t.activeMinutes) m.appendChild(el('span', null, t.activeMinutes + ' min of agent time'));
+    c.appendChild(m);
+    if (t.needsPerson) {
+      var sent = decided[t.id] && decided[t.id] === t.waitingSince;
+      c.appendChild(el('div', sent ? 'cta sent' : 'cta', sent ? 'Your decision is recorded. The factory will act shortly.' : (t.youCanDecide ? 'Review and decide →' : 'Open the review →')));
+    }
+    c.addEventListener('click', function () { location.hash = '#t=' + encodeURIComponent(t.id); });
+    return c;
+  }
+
+  function renderBoard(o) {
+    var board = $('board'); board.textContent = '';
+    board.className = o.tickets.length ? 'board' : 'board none';
+    if (!o.tickets.length) { board.appendChild(el('div', 'empty', 'No tickets yet. Add the factory-ready or factory-groomed label to a ticket to start.')); return; }
+    o.columns.forEach(function (name) {
+      var items = o.tickets.filter(function (t) { return t.column === name; });
+      var col = el('section', items.length ? 'col has' : 'col');
+      var h = el('h2'); h.appendChild(el('span', null, name)); h.appendChild(el('span', 'n', String(items.length)));
+      col.appendChild(h);
+      var cards = el('div', 'cards');
+      var order = { needs: 0, working: 1, queued: 2, returned: 3, done: 4 };
+      items.sort(function (a, b) { return (order[a.tone] - order[b.tone]) || String(b.updatedAt).localeCompare(String(a.updatedAt)); }).forEach(function (t) { cards.appendChild(card(t)); });
+      col.appendChild(cards);
+      board.appendChild(col);
+    });
+  }
+
+  function closePanel() { $('panel').classList.remove('open'); $('panel').setAttribute('aria-hidden', 'true'); }
+  $('close').addEventListener('click', closePanel);
+
+  // Settings: how this factory is set up. Read only; changing it means editing the config file.
+  function openSettings() {
+    $('pid').textContent = 'Settings';
+    $('ptitle').textContent = 'How this factory is set up';
+    var b = $('pbody'); b.textContent = 'Loading…';
+    $('panel').classList.add('open'); $('panel').setAttribute('aria-hidden', 'false');
+    fetch('/api/settings', { cache: 'no-store' })
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function (s) {
+        b.textContent = '';
+        var box = el('div', 'set');
+        function group(title, rows) {
+          box.appendChild(el('h4', null, title));
+          var t = el('table');
+          rows.forEach(function (r) {
+            var tr = el('tr'); tr.appendChild(el('td', null, r[0]));
+            var td = el('td', r[2] || null, r[1]); tr.appendChild(td); t.appendChild(tr);
+          });
+          box.appendChild(t);
+        }
+        var onOff = function (v) { return v ? 'On' : 'Off'; };
+        group('Project', [['Name', s.project], ['Repository', s.repository], ['Main branch', s.branch], ['Platform', s.platform], ["Factory's account", s.factoryAccount]].concat(s.singleAccountTrial ? [['One-person trial', 'On', 'on']] : []));
+        group('Where it stops for a person', s.stops.map(function (g) {
+          var text = g.on ? (g.always ? 'Always' : 'On') + (g.who.length ? ' · ' + g.who.join(', ') : '') : 'Off';
+          return [g.name, text, g.on ? 'on' : 'off'];
+        }).concat([['May answer questions', s.answers.join(', ')]]));
+        group('Checks it does by itself', s.checks.map(function (c) { return [c.name, onOff(c.on), c.on ? 'on' : 'off']; }));
+        group('AI model per step', s.models.map(function (m) { return [m.step, m.model]; }));
+        group('Limits', [['Cost per ticket', money(s.limits.costPerTicketUsd)], ['Cost per day', money(s.limits.costPerDayUsd)], ['Tickets at once', String(s.limits.ticketsAtOnce)], ['Checks for tickets every', s.limits.checkEverySeconds + ' s'], ['Alerts', s.alerts], ['Release level', s.release]]);
+        box.appendChild(el('p', 'foot', 'These settings come from the config file and cannot be changed here. To change them, edit the file (or make a new one with the setup page) and restart the factory.'));
+        b.appendChild(box);
+      })
+      .catch(function (err) { b.textContent = 'Could not load the settings: ' + err.message; });
+  }
+  $('setbtn').addEventListener('click', openSettings);
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closePanel(); });
+
+  function load() {
+    fetch('/api/overview', { cache: 'no-store' })
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function (o) {
+        $('project').textContent = o.project;
+        var me = $('me'); me.textContent = o.signedInAs ? 'Signed in as ' + o.signedInAs + ' · ' : 'Looking only · ';
+        var sw = el('a', null, o.signedInAs ? 'switch' : 'sign in to decide'); sw.href = '/signin'; sw.style.color = 'var(--accent)'; me.appendChild(sw);
+        $('updated').textContent = 'Updated ' + new Date(o.generatedAt).toLocaleTimeString();
+        renderFacts(o); renderBanners(o); renderBoard(o);
+      })
+      .catch(function (err) {
+        var b = $('banners'); b.textContent = '';
+        b.appendChild(el('div', 'banner error', 'Cannot reach the factory (' + err.message + '). Showing the last known state.'));
+      });
+  }
+  load();
+  setInterval(load, 5000);
+})();
+</script>
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined && text !== null) n.textContent = text; return n; }
+  function clear(n) { n.textContent = ''; return n; }
+  function money(n) { return 'USD ' + Number(n || 0).toFixed(2); }
+  function ago(iso) {
+    if (!iso) return '';
+    var s = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 1000));
+    if (s < 60) return s + ' s';
+    if (s < 3600) return Math.round(s / 60) + ' min';
+    if (s < 172800) return (s / 3600).toFixed(1) + ' h';
+    return Math.round(s / 86400) + ' days';
+  }
+  function clock(iso) { var d = new Date(iso); return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ' ' + d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }); }
+  function safeLink(url, label) {
+    if (!/^https?:\/\//i.test(url || '')) return null;
+    var a = el('a', null, label); a.href = url; a.target = '_blank'; a.rel = 'noopener noreferrer'; return a;
+  }
+  function getJson(u) { return fetch(u, { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }); }
+  function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
+
+  // A small Markdown reader. It builds page elements directly, so text from a ticket or a
+  // document can never run as code.
+  function inline(parent, text) {
+    var re = /(`[^`]+`)|(\*\*[^*]+\*\*)|(\[[^\]]+\]\([^)\s]+\))/g, last = 0, m;
+    while ((m = re.exec(text))) {
+      if (m.index > last) parent.appendChild(document.createTextNode(text.slice(last, m.index)));
+      var tok = m[0];
+      if (tok.charAt(0) === '`') parent.appendChild(el('code', null, tok.slice(1, -1)));
+      else if (tok.charAt(0) === '*') { var b = el('strong'); inline(b, tok.slice(2, -2)); parent.appendChild(b); }
+      else { var mm = tok.match(/^\[([^\]]+)\]\(([^)\s]+)\)$/); parent.appendChild(safeLink(mm[2], mm[1]) || document.createTextNode(mm[1])); }
+      last = m.index + tok.length;
+    }
+    if (last < text.length) parent.appendChild(document.createTextNode(text.slice(last)));
+  }
+  function md(text) {
+    var out = el('div', 'doc');
+    var lines = String(text || '').replace(/\r/g, '').split('\n');
+    var i = 0;
+    function cells(l) { var t = l.trim(); if (t.charAt(0) === '|') t = t.slice(1); if (t.charAt(t.length - 1) === '|') t = t.slice(0, -1); return t.split('|').map(function (c) { return c.trim(); }); }
+    function isSep(l) { return l.indexOf('|') !== -1 && /^[\s|:-]+$/.test(l) && l.indexOf('-') !== -1; }
+    function isBlockStart(l) { return /^\s*$/.test(l) || /^#{1,6}\s/.test(l) || /^\s*```/.test(l) || /^\s*([-*]|\d+[.)])\s+/.test(l) || /^\s*>/.test(l); }
+    while (i < lines.length) {
+      var l = lines[i];
+      if (/^\s*$/.test(l)) { i += 1; continue; }
+      if (/^\s*<!--/.test(l)) { while (i < lines.length && lines[i].indexOf('-->') === -1) i += 1; i += 1; continue; }
+      if (/^\s*```/.test(l)) {
+        var buf = []; i += 1;
+        while (i < lines.length && !/^\s*```/.test(lines[i])) { buf.push(lines[i]); i += 1; }
+        i += 1;
+        var pre = el('pre'); pre.appendChild(el('code', null, buf.join('\n'))); out.appendChild(pre); continue;
+      }
+      var h = l.match(/^(#{1,6})\s+(.*)$/);
+      if (h) { var hn = el('h' + Math.min(6, h[1].length + 1)); inline(hn, h[2]); out.appendChild(hn); i += 1; continue; }
+      if (/^\s*(-{3,}|\*{3,})\s*$/.test(l)) { out.appendChild(el('hr')); i += 1; continue; }
+      if (l.indexOf('|') !== -1 && i + 1 < lines.length && isSep(lines[i + 1])) {
+        var table = el('table'), thead = el('thead'), tr = el('tr');
+        cells(l).forEach(function (c) { var th = el('th'); inline(th, c); tr.appendChild(th); });
+        thead.appendChild(tr); table.appendChild(thead);
+        var tb = el('tbody'); i += 2;
+        while (i < lines.length && lines[i].indexOf('|') !== -1 && !/^\s*$/.test(lines[i])) {
+          var r = el('tr'); cells(lines[i]).forEach(function (c) { var td = el('td'); inline(td, c); r.appendChild(td); });
+          tb.appendChild(r); i += 1;
+        }
+        table.appendChild(tb); out.appendChild(table); continue;
+      }
+      if (/^\s*>/.test(l)) {
+        var q = el('blockquote'), qb = [];
+        while (i < lines.length && /^\s*>/.test(lines[i])) { qb.push(lines[i].replace(/^\s*>\s?/, '')); i += 1; }
+        var qp = el('p'); inline(qp, qb.join(' ')); q.appendChild(qp); out.appendChild(q); continue;
+      }
+      var li = l.match(/^(\s*)([-*]|\d+[.)])\s+(.*)$/);
+      if (li) {
+        var list = el(/\d/.test(li[2]) ? 'ol' : 'ul');
+        while (i < lines.length) {
+          var m2 = lines[i].match(/^(\s*)([-*]|\d+[.)])\s+(.*)$/);
+          if (!m2) break;
+          var txt = m2[3]; i += 1;
+          while (i < lines.length && /^\s+\S/.test(lines[i]) && !/^\s*([-*]|\d+[.)])\s+/.test(lines[i])) { txt += ' ' + lines[i].trim(); i += 1; }
+          var item = el('li'); inline(item, txt); list.appendChild(item);
+        }
+        out.appendChild(list); continue;
+      }
+      var para = [l]; i += 1;
+      while (i < lines.length && !isBlockStart(lines[i]) && !(lines[i].indexOf('|') !== -1 && i + 1 < lines.length && isSep(lines[i + 1]))) { para.push(lines[i]); i += 1; }
+      var pp = el('p'); inline(pp, para.join(' ')); out.appendChild(pp);
+    }
+    return out;
+  }
+  function withPath(node, pathText) { var w = el('div'); if (pathText) w.appendChild(el('div', 'path', pathText)); w.appendChild(node); return w; }
+
+  // ------------------------------------------------------------------ ticket page
+  // What the person has typed, picked or opened. Kept across refreshes while the same request waits.
+  function freshView(id) { return { id: id, sig: '', since: '', picks: {}, notes: {}, back: '', backOpen: false, sent: '', tab: '', reader: '', error: '' }; }
+  var view = freshView(null);
+  var cur = null;   // the data on screen: { d, r, decs, crit, tabs }
+
+  function decisionsOf(d, r) {
+    var list = [];
+    var tl = d.timeline;
+    if (r.ask && r.ask.kind === 'answer') r.questions.forEach(function (q, i) { list.push({ state: 'open', q: q.question || '', why: q.why || '', opts: q.options || [], rec: q.recommended || '', recWhy: q.recommendedBecause || '', qi: i }); });
+    // Earlier rounds of questions that a person answered. A round that was asked again is left out.
+    for (var i = 0; i < tl.length; i += 1) {
+      var e = tl[i];
+      if (e.type !== 'question' || !e.questions.length) continue;
+      var answer = null, askedAgain = false, finished = false;
+      for (var j = i + 1; j < tl.length; j += 1) {
+        if (!answer && tl[j].type === 'answered') { answer = tl[j]; continue; }
+        if (!answer) continue;
+        if (tl[j].type === 'stage_end' && /^Agent finished/.test(tl[j].text)) { finished = true; break; }
+        if (tl[j].type === 'question') { askedAgain = true; break; }
+      }
+      if (!answer || (askedAgain && !finished)) continue;
+      (function (ans) {
+        e.questions.forEach(function (q) { list.push({ state: 'you', q: q.question || '', basis: ans.text + ' on ' + clock(ans.at) + '. The full reply is in the document "Answers so far".' }); });
+      })(answer);
+    }
+    var seen = {};
+    tl.forEach(function (ev) {
+      if (ev.type !== 'stage_end') return;
+      ev.assumptions.forEach(function (a) {
+        var key = a.decision || '';
+        if (!key || seen[key]) return;
+        seen[key] = true;
+        list.push({ state: 'agent', q: key, basis: 'Based on: ' + (a.basis || 'not stated'), stage: ev.stage || '' });
+      });
+    });
+    list.forEach(function (x, n) { x.n = n + 1; });
+    return list;
+  }
+
+  function criteriaOf(r) {
+    function pick(text) {
+      if (!text) return [];
+      var lines = String(text).replace(/\r/g, '').split('\n');
+      var i = -1;
+      for (var k = 0; k < lines.length; k += 1) { if (/^\s*(#{1,6}\s*)?\**acceptance criteria\**:?\s*$/i.test(lines[k])) { i = k; break; } }
+      if (i < 0) return [];
+      var out = [];
+      for (i += 1; i < lines.length; i += 1) {
+        var l = lines[i];
+        if (/^#{1,6}\s/.test(l)) break;
+        var m = l.match(/^\s*(?:[-*]|\d+[.)])\s+(.*)$/);
+        if (m) out.push(m[1]);
+        else if (out.length && /^\s+\S/.test(l)) out[out.length - 1] += ' ' + l.trim();
+        else if (out.length && l.trim()) break;
+      }
+      return out;
+    }
+    var docs = [r.document].concat(r.otherDocuments).filter(Boolean);
+    var req = docs.filter(function (x) { return /requirements\.md$/.test(x.path); })[0];
+    var fromDoc = pick(req && req.text);
+    return fromDoc.length ? { items: fromDoc, from: 'requirements.md' } : { items: pick(r.ticketText), from: 'the ticket' };
+  }
+
+  var GATE = {
+    requirements: { now: 'approve the requirements', title: 'Approve the requirements', read: 'Read the requirements', yes: 'Approve requirements' },
+    design: { now: 'approve the design', title: 'Approve the design', read: 'Read the design', yes: 'Approve design' },
+    merge: { now: 'approve the code', title: 'Approve the code', read: 'See the changed files', yes: 'Approve and merge' },
+    release: { now: 'approve the release', title: 'Approve the release', read: 'See what will be released', yes: 'Approve release' },
+  };
+
+  function nowLine(t, r, openCount, merged) {
+    var ask = r.ask;
+    if (t.tone === 'needs' && ask && ask.kind === 'answer') return ['Needs you: ' + plural(openCount, 'decision', 'decisions') + ' to answer', 'The agent stopped because it will not guess.'];
+    if (t.tone === 'needs' && ask) return ['Needs you: ' + (GATE[ask.gate] || { now: 'approve ' + ask.gate }).now, 'Read it, then approve or send back.'];
+    if (t.tone === 'working') return ['Agent is working: ' + t.stage, (t.doingNow ? t.doingNow + ' · ' : '') + 'started ' + ago(t.workingSince) + ' ago. Nothing is needed from you.'];
+    if (t.tone === 'done') return ['Released and closed', 'Nothing is open on this ticket.'];
+    if (t.tone === 'returned') {
+      // Say where it stopped, and whether the code already went in: "returned" alone hides that.
+      var step = String(t.stepName || '').toLowerCase();
+      if (merged) return ['Stopped at ' + step + ': the code is merged, but not released', t.reason || ''];
+      return [t.state + (step ? ' at ' + step : ''), t.reason || ''];
+    }
+    return ['Queued for the next step', 'The factory picks it up at its next pass.'];
+  }
+
+  function docTabs(r) {
+    var tabs = [], ask = r.ask;
+    if (r.document) tabs.push({ name: r.document.name + (ask && ask.kind === 'approval' ? ' (to approve)' : ''), make: function () { return withPath(md(r.document.text), r.document.path); } });
+    if (ask && ask.gate === 'merge') {
+      tabs.push({ name: 'Changed files (' + r.changes.length + ')', make: function () {
+        var w = el('div', 'doc');
+        var pr = safeLink(r.ticket.pr, 'Open the pull request to read the code'); if (pr) { var p = el('p'); p.appendChild(pr); w.appendChild(p); }
+        if (!r.changes.length) { w.appendChild(el('p', null, 'The list of changed files is not available here. Use the pull request.')); return w; }
+        var tb = el('table'); r.changes.forEach(function (c) { var tr = el('tr'); tr.appendChild(el('td', null, c.path)); tr.appendChild(el('td', null, '+' + c.added)); tr.appendChild(el('td', null, '−' + c.removed)); tb.appendChild(tr); });
+        w.appendChild(tb); return w;
+      } });
+    }
+    if (r.independentReview) {
+      var ir = r.independentReview;
+      tabs.push({ name: 'Independent review (' + (ir.unresolved ? 'changes requested' : 'approved') + ')', make: function () {
+        var w = el('div', 'doc');
+        w.appendChild(el('div', ir.unresolved ? 'badn' : 'okn', ir.unresolved ? 'The independent reviewer still asks for changes after ' + ir.round + ' round(s).' : 'The independent reviewer approved this change.'));
+        w.appendChild(el('p', null, 'A second opinion from an agent that did not write the change (' + ir.model + '). It does not replace your approval.'));
+        if (ir.summary) w.appendChild(el('p', null, ir.summary));
+        (ir.findings || []).forEach(function (f) { var p = el('p'); p.appendChild(el('strong', null, (f.severity === 'blocking' ? 'Blocking' : 'Note') + (f.file ? ' · ' + f.file : '') + ': ')); p.appendChild(document.createTextNode(f.text || '')); w.appendChild(p); });
+        return w;
+      } });
+    }
+    if (ask && ask.gate === 'release') {
+      tabs.push({ name: 'What will be released', make: function () {
+        var w = el('div', 'doc');
+        w.appendChild(el('p', null, 'The change is already merged. Approving runs the release steps up to the level "' + r.releaseLevel + '".'));
+        w.appendChild(el('p', null, r.releaseLevel === 'tag' ? 'At this level the factory runs the tests and creates a version tag. Nothing is deployed.' : 'At this level the factory deploys to ' + r.releaseLevel + '.'));
+        w.appendChild(el('p', null, 'Sending back here does not undo the merge. It cancels the release and hands the ticket to people.'));
+        return w;
+      } });
+    }
+    r.otherDocuments.forEach(function (doc) { tabs.push({ name: doc.name, make: function () { return withPath(md(doc.text), doc.path); } }); });
+    if (r.ticketText) tabs.push({ name: 'Ticket', make: function () { return md(r.ticketText); } });
+    return tabs;
+  }
+
+  function canAct() { var r = cur.r; return r.permission.can && view.sent !== (r.ask ? r.ask.since : 'x'); }
+
+  function openCard(x) {
+    var on = canAct();
+    var card = el('div', 'dec open');
+    var top = el('div', 'top'); top.appendChild(el('span', 'num', 'D-' + x.n));
+    var q = el('span', 'q'); inline(q, x.q); top.appendChild(q); card.appendChild(top);
+    if (x.why) { var wy = el('div', 'sub'); inline(wy, 'Why it matters: ' + x.why); card.appendChild(wy); }
+    var opts = el('div', 'opts');
+    x.opts.forEach(function (o, j) {
+      var b = el('button', 'opt' + (view.picks[x.qi] === j ? ' sel' : '')); b.type = 'button'; b.disabled = !on;
+      b.appendChild(el('span', 'dot')); var lab = el('span'); inline(lab, o); b.appendChild(lab);
+      if (x.rec && o === x.rec) b.appendChild(el('span', 'rec', 'Agent suggests'));
+      b.addEventListener('click', function () {
+        view.picks[x.qi] = view.picks[x.qi] === j ? undefined : j;
+        Array.prototype.forEach.call(opts.children, function (k, kk) { k.className = 'opt' + (view.picks[x.qi] === kk ? ' sel' : ''); });
+        renderBar();
+      });
+      opts.appendChild(b);
+    });
+    if (x.opts.length) card.appendChild(opts);
+    // The agent's suggestion is advice only: nothing is picked for the person.
+    if (x.rec) {
+      var sg = el('div', 'suggest'); sg.appendChild(el('b', null, 'Agent suggests: '));
+      var sv = el('span'); inline(sv, x.rec + (x.recWhy ? '. Why: ' + x.recWhy : '')); sg.appendChild(sv);
+      card.appendChild(sg);
+    }
+    var nt = el('div', 'note'); var inp = el('input'); inp.type = 'text'; inp.disabled = !on;
+    inp.placeholder = x.opts.length ? 'Add a note, or write your own answer' : 'Write your answer';
+    inp.value = view.notes[x.qi] || '';
+    inp.addEventListener('input', function () { view.notes[x.qi] = inp.value; renderBar(true); });
+    nt.appendChild(inp); card.appendChild(nt);
+    return card;
+  }
+
+  function decidedCard(x) {
+    var r = cur.r;
+    var card = el('div', 'dec');
+    var top = el('div', 'top'); top.appendChild(el('span', 'num', 'D-' + x.n));
+    var q = el('span', 'q'); inline(q, x.q); top.appendChild(q);
+    top.appendChild(el('span', 'pill ' + x.state, x.state === 'you' ? 'Decided by you' : 'Decided by agent' + (x.stage ? ' · ' + x.stage : ''))); card.appendChild(top);
+    var s = el('div', 'sub'); inline(s, x.basis); card.appendChild(s);
+    if (x.state === 'agent' && r.ask && r.ask.kind === 'approval' && canAct()) {
+      var ch = el('button', 'linkbtn', 'Change this decision'); ch.type = 'button';
+      ch.addEventListener('click', function () {
+        view.backOpen = true;
+        view.back = (view.back ? view.back + '\n' : '') + 'Change decision D-' + x.n + ' ("' + x.q + '") to: ';
+        renderBar(); var ta = $('backtxt'); if (ta) { ta.focus(); ta.selectionStart = ta.value.length; }
+      });
+      card.appendChild(ch);
+    }
+    return card;
+  }
+
+  // Zone 2: only what the person must do now.
+  function renderTodo() {
+    var r = cur.r, ask = r.ask, box = $('todo');
+    if (!ask) { box.hidden = true; return; }
+    box.hidden = false;
+    var body = clear($('todoBody'));
+    if (ask.kind === 'answer') {
+      $('todoTitle').textContent = 'Decisions to answer';
+      $('todoHelp').textContent = 'Pick an option or write your own answer for each one. Then press Send answers at the bottom.';
+      cur.decs.filter(function (x) { return x.state === 'open'; }).forEach(function (x) { body.appendChild(openCard(x)); });
+      return;
+    }
+    var g = GATE[ask.gate] || { title: 'Approve ' + ask.gate, read: 'Read it' };
+    $('todoTitle').textContent = g.title;
+    $('todoHelp').textContent = 'Read it, then use Approve or Send back at the bottom.';
+    var facts = el('ul', 'facts2');
+    function fact(text) { facts.appendChild(el('li', null, text)); }
+    var agentCount = cur.decs.filter(function (x) { return x.state === 'agent'; }).length;
+    if (ask.gate === 'merge') {
+      var add = 0, del = 0; r.changes.forEach(function (c) { add += c.added; del += c.removed; });
+      fact(r.changes.length ? plural(r.changes.length, 'file', 'files') + ' changed: ' + add + ' lines added, ' + del + ' removed.' : 'The list of changed files is on the pull request.');
+      if (r.independentReview) fact('Independent review: ' + (r.independentReview.unresolved ? 'still asks for changes.' : 'approved.'));
+    } else if (ask.gate === 'release') {
+      fact('The change is already merged. Release level: ' + r.releaseLevel + '.');
+      fact('Sending back here does not undo the merge. It cancels the release and hands the ticket to people.');
+    } else if (r.document) {
+      fact('Document: ' + r.document.path);
+    }
+    if (agentCount) fact('The agent took ' + plural(agentCount, 'decision', 'decisions') + ' by itself on this ticket. They are listed under Decisions.');
+    body.appendChild(facts);
+    var acts = el('div', 'acts');
+    var read = el('button', 'btn read', g.read + ' →'); read.type = 'button';
+    read.addEventListener('click', function () { openReader('documents', cur.tabs.length ? cur.tabs[0].name : ''); });
+    acts.appendChild(read);
+    if (ask.gate === 'merge') { var pr = safeLink(r.ticket.pr, 'Open the pull request'); if (pr) { pr.className = 'btn'; acts.appendChild(pr); } }
+    body.appendChild(acts);
+  }
+
+  // Zone 3: one row per kind of detail. Each opens the side reader.
+  function renderRows() {
+    var d = cur.d, r = cur.r, box = clear($('rows'));
+    function row(kind, name, summary) {
+      var b = el('button', 'row'); b.type = 'button';
+      b.appendChild(el('span', 'name', name)); b.appendChild(el('span', 'sum', summary)); b.appendChild(el('span', 'go', 'Open →'));
+      b.addEventListener('click', function () { openReader(kind); });
+      box.appendChild(b);
+    }
+    var you = cur.decs.filter(function (x) { return x.state === 'you'; }).length;
+    var agent = cur.decs.filter(function (x) { return x.state === 'agent'; }).length;
+    row('decisions', 'Decisions', you + agent ? (you + agent) + ' decided: ' + you + ' by you, ' + agent + ' by the agent' : 'None decided yet');
+    row('criteria', 'Acceptance criteria', cur.crit.items.length ? plural(cur.crit.items.length, 'point', 'points') + ', from ' + cur.crit.from : 'Not written yet');
+    row('documents', 'Documents', cur.tabs.length ? cur.tabs.map(function (t) { return t.name; }).join(' · ') : 'Nothing written yet');
+    // The newest step that tells the story: reminders and passing network problems are left out.
+    var story = d.timeline.filter(function (e) { return ['error', 'reminder', 'escalation'].indexOf(e.type) === -1; });
+    var last = story.length ? story[story.length - 1] : null;
+    row('history', 'History', (last ? last.text + ' · ' + ago(last.at) + ' ago · ' : '') + money(r.ticket.costUsd) + ' so far');
+  }
+
+  var READER = { decisions: 'Decisions', criteria: 'Acceptance criteria', documents: 'Documents', history: 'History' };
+  function openReader(kind, tabName) { view.reader = kind; if (tabName) view.tab = tabName; renderReader(); }
+  function closeReader() { view.reader = ''; renderReader(); }
+
+  function renderReader() {
+    var kind = view.reader, open = !!kind && !!cur;
+    $('reader').hidden = !open; $('shade').hidden = !open;
+    if (!open) return;
+    var d = cur.d, r = cur.r;
+    $('rdTitle').textContent = READER[kind];
+    var tabsBar = clear($('rdTabs')); tabsBar.hidden = kind !== 'documents';
+    var body = clear($('rdBody'));
+    if (kind === 'decisions') {
+      var any = false;
+      [['Open: needs you', 'open'], ['Decided by you', 'you'], ['Decided by the agent', 'agent']].forEach(function (g) {
+        var items = cur.decs.filter(function (x) { return x.state === g[1]; });
+        if (!items.length) return;
+        any = true;
+        body.appendChild(el('h3', 'grp', g[0] + ' (' + items.length + ')'));
+        if (g[1] !== 'open') { items.forEach(function (x) { body.appendChild(decidedCard(x)); }); return; }
+        body.appendChild(el('p', 'help', 'Answer these on the ticket page, under "Decisions to answer".'));
+        items.forEach(function (x) {
+          var c = el('div', 'dec open'); var t = el('div', 'top'); t.appendChild(el('span', 'num', 'D-' + x.n));
+          var q = el('span', 'q'); inline(q, x.q); t.appendChild(q); c.appendChild(t); body.appendChild(c);
+        });
+      });
+      if (!any) body.appendChild(el('p', 'help', 'No decision has been recorded on this ticket yet.'));
+    } else if (kind === 'criteria') {
+      body.appendChild(el('p', 'help', cur.crit.items.length ? 'What "done" means for this ticket, from ' + cur.crit.from + '. Test status for each point is not tracked yet.' : 'No acceptance criteria are written yet.'));
+      var ul = el('ul', 'crit'); cur.crit.items.forEach(function (text) { var li = el('li'); inline(li, text); ul.appendChild(li); }); body.appendChild(ul);
+    } else if (kind === 'documents') {
+      var tabs = cur.tabs;
+      if (!tabs.length) { body.appendChild(el('p', 'help', 'No document has been written for this ticket yet.')); return; }
+      var ix = 0; tabs.forEach(function (tab, i) { if (tab.name === view.tab) ix = i; });
+      var show = function (i) {
+        view.tab = tabs[i].name;
+        Array.prototype.forEach.call(tabsBar.children, function (b, j) { b.className = j === i ? 'tab on' : 'tab'; });
+        clear(body).appendChild(tabs[i].make()); body.scrollTop = 0;
+      };
+      tabs.forEach(function (tab, i) { var b = el('button', 'tab', tab.name); b.type = 'button'; b.addEventListener('click', function () { show(i); }); tabsBar.appendChild(b); });
+      show(ix);
+    } else {
+      var per = Object.keys(d.stageCost || {}).map(function (k) { return k + ' ' + Number(d.stageCost[k]).toFixed(2); }).join(' · ');
+      body.appendChild(el('p', 'help', 'What each step did and what it cost, newest first.' + (per ? ' Cost by step: ' + per + '.' : '')));
+      if (d.activity && d.activity.length) {
+        var lb = el('div', 'live'); lb.appendChild(el('strong', null, 'Doing now (' + r.ticket.stage + '): '));
+        lb.appendChild(document.createTextNode(d.activity.slice(-3).map(function (x) { return x.text; }).join(' → ')));
+        // every step of the running stage, newest first
+        var all = el('details'); all.appendChild(el('summary', null, 'All ' + d.activity.length + ' steps so far'));
+        var al = el('ol', 'acts');
+        d.activity.slice().reverse().forEach(function (x) { var li = el('li'); li.appendChild(el('time', null, new Date(x.at).toLocaleTimeString())); li.appendChild(document.createTextNode(x.text)); al.appendChild(li); });
+        all.appendChild(al); lb.appendChild(all); body.appendChild(lb);
+      }
+      var hl = el('ol', 'hist');
+      d.timeline.slice().reverse().forEach(function (e) {
+        var li = el('li'); li.appendChild(el('time', null, clock(e.at))); li.appendChild(document.createTextNode(e.text));
+        var extra = []; if (e.seconds !== undefined) extra.push(e.seconds + ' s'); if (e.costUsd !== undefined) extra.push(money(e.costUsd));
+        if (extra.length) li.appendChild(el('div', 'more', extra.join(' · ')));
+        if (e.summary) { var ds = el('details'); ds.appendChild(el('summary', null, 'What the agent reported')); ds.appendChild(el('div', null, e.summary)); li.appendChild(ds); }
+        hl.appendChild(li);
+      });
+      body.appendChild(hl);
+    }
+  }
+
+  function renderTicket(d, r) {
+    var t = r.ticket;
+    cur = { d: d, r: r, decs: decisionsOf(d, r), crit: criteriaOf(r), tabs: docTabs(r) };
+    // zone 1
+    var c = clear($('crumb'));
+    var back = el('button', 'backbtn', '← Board'); back.type = 'button'; back.addEventListener('click', function () { location.hash = ''; }); c.appendChild(back);
+    c.appendChild(el('span', null, '#' + t.id));
+    var lk = clear($('links'));
+    var a1 = safeLink(t.url, 'Ticket'); if (a1) lk.appendChild(a1);
+    var a2 = safeLink(t.pr, 'Pull request'); if (a2) lk.appendChild(a2);
+    $('ttitle').textContent = t.title || '(no title)';
+    var st = clear($('steps'));
+    var stopped = t.tone === 'returned';
+    t.stepNames.forEach(function (n, i) {
+      var here = i === t.stepIndex;
+      var done = i < t.stepIndex;
+      var s = el('div', 'step ' + (done ? 'done' : here ? (stopped ? 'stop' : 'now') : ''));
+      s.appendChild(el('span', 'dot', done ? '✓' : here && stopped ? '✗' : ''));
+      s.appendChild(el('span', null, n));
+      if (here && stopped) s.appendChild(el('small', null, 'stopped here'));
+      st.appendChild(s);
+    });
+    st.setAttribute('role', 'img');
+    st.setAttribute('aria-label', t.stepIndex >= t.stepNames.length ? 'All ' + t.stepNames.length + ' steps done' : (stopped ? 'Stopped at step ' : 'Step ') + (t.stepIndex + 1) + ' of ' + t.stepNames.length + ': ' + t.stepName);
+    var open = cur.decs.filter(function (x) { return x.state === 'open'; }).length;
+    var merged = d.timeline.some(function (e) { return e.type === 'merged'; });
+    var nl = nowLine(t, r, open, merged);
+    var now = clear($('now')); now.className = 'now-line ' + t.tone;
+    now.textContent = nl[0];
+    $('nowWhy').textContent = nl[1] || '';
+    var meta = clear($('meta'));
+    [money(t.costUsd) + ' so far', t.activeMinutes ? t.activeMinutes + ' min of agent time' : '', t.waitingSince && t.needsPerson ? 'Waiting ' + ago(t.waitingSince) : '', t.startedGroomed ? 'Groomed by a person' : '']
+      .filter(Boolean).forEach(function (m) { meta.appendChild(el('span', null, m)); });
+    renderTodo(); renderRows(); renderReader(); renderBar();
+  }
+
+  function answerText(r) {
+    return r.questions.map(function (q, i) {
+      var opt = view.picks[i] !== undefined && q.options ? q.options[view.picks[i]] : '';
+      var note = String(view.notes[i] || '').trim();
+      return (i + 1) + '. ' + (q.question || '') + '\nAnswer: ' + [opt, note].filter(Boolean).join('. Note: ');
+    }).join('\n\n');
+  }
+  function answered(r) {
+    return r.questions.filter(function (q, i) { return view.picks[i] !== undefined || String(view.notes[i] || '').trim(); }).length;
+  }
+
+  function send(kind, text) {
+    var d = cur.d, r = cur.r;
+    view.error = '';
+    fetch('/api/tickets/' + encodeURIComponent(r.ticket.id) + '/decision', {
+      method: 'POST', headers: { 'content-type': 'application/json', 'x-factory-action': 'decide' },
+      body: JSON.stringify({ kind: kind, text: text || '' }),
+    }).then(function (res) { return res.json().then(function (j) { return { ok: res.ok, j: j }; }); })
+      .then(function (res) {
+        if (!res.ok) { view.error = res.j.error || 'That did not work.'; renderBar(); return; }
+        view.sent = r.ask.since; window.factoryDecided[view.id] = r.ask.since; renderTicket(d, r);
+      })
+      .catch(function () { view.error = 'The factory could not be reached. Try again.'; renderBar(); });
+  }
+
+  // `light` is set while the person is typing a note: only the count and the button change then,
+  // so the box they are typing in is never rebuilt.
+  function renderBar(light) {
+    var r = cur.r, ask = r.ask, t = r.ticket;
+    if (light && $('sendans')) {
+      var got0 = answered(r); $('sendans').disabled = got0 < r.questions.length;
+      $('anscount').textContent = got0 + ' of ' + r.questions.length + ' decisions answered'; return;
+    }
+    var f = clear($('bar'));
+    if (view.error) f.appendChild(el('div', 'err', view.error));
+    if (!ask) { var s0 = el('div', 'say', 'Nothing is needed from you right now.'); s0.appendChild(el('small', null, 'Buttons appear here only when the ticket waits for a person.')); f.appendChild(s0); return; }
+    if (view.sent === ask.since) { f.appendChild(el('div', 'toast', 'Your decision is recorded and will be written on the ticket. The factory acts on it at its next pass, usually within a minute.')); return; }
+    if (!r.permission.can) {
+      f.appendChild(el('div', 'say', r.permission.why));
+      if (r.permission.signIn) { var si = el('a', 'btn yes', 'Sign in with your name'); si.href = '/signin?ticket=' + encodeURIComponent(t.id); f.appendChild(si); }
+      if (ask.gate === 'merge') { var pr = safeLink(t.pr, 'Open the pull request'); if (pr) { pr.className = 'btn'; f.appendChild(pr); } }
+      return;
+    }
+    var who = 'Deciding as ' + r.signedInAs + '. It will be written on the ticket.';
+    if (ask.kind === 'answer') {
+      var got = answered(r), total = r.questions.length;
+      var s2 = el('div', 'say'); var cnt = el('span', null, got + ' of ' + total + ' decisions answered'); cnt.id = 'anscount'; s2.appendChild(cnt); s2.appendChild(el('small', null, who)); f.appendChild(s2);
+      var go = el('button', 'btn yes', 'Send answers'); go.type = 'button'; go.id = 'sendans'; go.disabled = got < total;
+      go.addEventListener('click', function () { go.disabled = true; send('answer', answerText(r)); });
+      f.appendChild(go); return;
+    }
+    if (view.backOpen) {
+      var bb = el('div', 'backbox'); var ta = el('textarea'); ta.id = 'backtxt'; ta.rows = 3;
+      ta.placeholder = 'What should change? The agent redoes this step using exactly what you write.'; ta.value = view.back;
+      ta.addEventListener('input', function () { view.back = ta.value; });
+      bb.appendChild(ta); f.appendChild(bb);
+    }
+    var s3 = el('div', 'say', view.backOpen ? 'Sending back' : 'Your decision'); s3.appendChild(el('small', null, who)); f.appendChild(s3);
+    if (view.backOpen) {
+      var cancel = el('button', 'btn', 'Cancel'); cancel.type = 'button'; cancel.addEventListener('click', function () { view.backOpen = false; renderBar(); }); f.appendChild(cancel);
+      var sb = el('button', 'btn no', 'Send back'); sb.type = 'button';
+      sb.addEventListener('click', function () { if (!view.back.trim()) { view.error = 'Say what should change, so the work can be redone.'; renderBar(); return; } sb.disabled = true; send('reject', view.back); });
+      f.appendChild(sb); return;
+    }
+    var no = el('button', 'btn no', 'Send back…'); no.type = 'button'; no.addEventListener('click', function () { view.backOpen = true; renderBar(); var x = $('backtxt'); if (x) x.focus(); }); f.appendChild(no);
+    var yes = el('button', 'btn yes', (GATE[ask.gate] || { yes: 'Approve' }).yes); yes.type = 'button';
+    yes.addEventListener('click', function () { yes.disabled = true; no.disabled = true; send('approve', ''); });
+    f.appendChild(yes);
+  }
+
+  function loadTicket(force) {
+    var id = view.id; if (!id) return;
+    Promise.all([getJson('/api/tickets/' + encodeURIComponent(id)), getJson('/api/tickets/' + encodeURIComponent(id) + '/review')])
+      .then(function (res) {
+        if (view.id !== id) return;
+        var d = res[0], r = res[1], t = r.ticket;
+        var since = r.ask ? r.ask.since : '';
+        if (since !== view.since) { view.since = since; view.picks = {}; view.notes = {}; view.back = ''; view.backOpen = false; view.error = ''; }
+        var sig = [t.status, t.stage, since, d.timeline.length, t.steps, r.permission.can].join('|');
+        if (!force && sig === view.sig) return;
+        view.sig = sig; renderTicket(d, r);
+      })
+      .catch(function (err) { if (force) { $('ttitle').textContent = 'This ticket could not be loaded (' + err.message + ')'; } });
+  }
+
+  // Only one of the two style sheets is active at a time, so the two pages cannot disturb each other.
+  function mode(ticket) {
+    $('boardcss').disabled = ticket; $('ticketcss').disabled = !ticket;
+    Array.prototype.forEach.call(document.querySelectorAll('body > header, body > main, #panel'), function (n) { n.hidden = ticket; });
+    $('ticketView').hidden = !ticket;
+  }
+  function route() {
+    var m = /^#(?:t|review)=(.+)$/.exec(location.hash);
+    if (m) {
+      var id = decodeURIComponent(m[1]);
+      if (view.id !== id) { view = freshView(id); cur = null; }
+      mode(true); window.scrollTo(0, 0); loadTicket(true);
+    } else {
+      view.id = null; cur = null; mode(false);
+    }
+  }
+  $('rdClose').addEventListener('click', closeReader);
+  $('shade').addEventListener('click', closeReader);
+  document.addEventListener('keydown', function (e) {
+    var tag = document.activeElement ? document.activeElement.tagName : '';
+    if (e.key === 'Escape' && view.reader && tag !== 'TEXTAREA' && tag !== 'INPUT') closeReader();
+  });
+  window.addEventListener('hashchange', route);
+  route();
+  setInterval(function () { if (view.id) loadTicket(false); }, 5000);
+})();
+</script>
+</body>
+</html>
