@@ -164,7 +164,20 @@ jobs:
           git commit -am "chore: point marketplace at v${VERSION} claude-code zip"
           # Only the bot's own short-lived branch is force-pushed (a rerun
           # rebuilds it from the latest main); main itself is never pushed to.
-          git push --force origin "HEAD:refs/heads/${BRANCH}"
+          # Skip the push when the branch already holds this exact change on the
+          # same main commit, so a rerun does not move the head of an open,
+          # approved marketplace PR for nothing.
+          PUSH=true
+          if git fetch --depth=2 origin "refs/heads/${BRANCH}" 2>/dev/null; then
+            if [ "$(git rev-parse 'FETCH_HEAD^{tree}')" = "$(git rev-parse 'HEAD^{tree}')" ] \
+               && [ "$(git rev-parse -q --verify 'FETCH_HEAD^' || true)" = "$(git rev-parse 'HEAD^')" ]; then
+              PUSH=false
+              echo "${BRANCH} already holds this change; not pushing."
+            fi
+          fi
+          if [ "$PUSH" = true ]; then
+            git push --force origin "HEAD:refs/heads/${BRANCH}"
+          fi
 
           # Delete marketplace branches for other versions: they are stale, and
           # merging one would point Claude Code back at an older zip. Only exact
@@ -178,8 +191,11 @@ jobs:
           # Reminder issue, so the manual PR is not forgotten. Its number goes
           # into the PR link ("Closes #n"), so merging the PR closes it. A failure
           # here only warns: the release and the branch are already in place.
+          # Only issues opened by this workflow's bot are reused or closed: the
+          # repo is public, so anyone can open an issue with the same title, and
+          # its author could then edit the link and sha256 written into it.
           TITLE="Open the marketplace PR for v${VERSION}"
-          ISSUES=$(gh issue list --state open --limit 200 --json number,title || echo '[]')
+          ISSUES=$(gh issue list --state open --limit 200 --json number,title,author --jq '[.[] | select(.author.login == "app/github-actions")]' || echo '[]')
           printf '%s' "$ISSUES" \
             | jq -r --arg t "$TITLE" '.[] | select((.title | startswith("Open the marketplace PR for v")) and .title != $t) | .number' \
             | while read -r n; do

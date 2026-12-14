@@ -124,6 +124,9 @@ and prints a PR link; a person opens the PR. Tested in the same test repo
 (`chetansharmapsi/pai-orbit-install-test`, `main` unprotected, so the real repo's branch protection
 and Actions settings are not covered).
 
+The fresh `v1.16.1` release ran on the workflow as it was before the reminder issue and the
+pre-filled link were added; those two, and the forced rebuild, ran on the release-exists path only.
+
 | Test | Result |
 |------|--------|
 | Rerun on an existing release (`v1.16.0`) with a deliberately wrong sha in `marketplace.json` | Branch `chore/marketplace-v1.16.0` (pre-created by hand at `main`, so the bot's push was a fast-forward, not a forced rebuild) updated with a one-file diff restoring the correct sha; the log shows the zip was not downloaded; no PR opened |
@@ -137,6 +140,8 @@ and Actions settings are not covered).
 | Reminder issue | "Open the marketplace PR for v1.16.1" opened with the PR link, `url` and `sha256`; the link pre-fills the PR title and a body ending "Closes #<issue>"; a hand-made stale reminder for `v1.15.0` was closed |
 | Rerun with the reminder issue already open | No second issue; branch unchanged in shape (one ahead, none behind) |
 | PR opened by a person from the link in the reminder issue (in a browser) | PR form opened with the title and the body (ending "Closes #3") filled in; the PR changed only `marketplace.json`; after the merge the reminder issue closed by itself, `main` had the correct sha, and the release workflow did not run again |
+| Person-made issues with the reminder title (one for this version, one for another version) | Ignored: the workflow opened its own issue, and did not edit or close the person-made ones |
+| Rerun when the branch already holds the same change on the same `main` commit | Not pushed ("already holds this change"); branch head unchanged; no second issue |
 
 Not covered:
 
