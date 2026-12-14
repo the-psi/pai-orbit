@@ -64,8 +64,8 @@ Release steps:
 | Rebuild all adapters | `bash plugins/pai-orbit/build.sh` |
 | Verify dist | Review `git diff` under `plugins/pai-orbit/dist/` — never hand-edit these files |
 | Commit | Commit core changes + regenerated `dist/` together |
-| Tag (optional) | `git tag vX.Y.Z && git push --tags` |
-| GitHub release (optional) | `gh release create vX.Y.Z` |
+| Tag + GitHub release | Automatic: `release-on-version-bump` runs when the version bump lands on `main` |
+| Marketplace PR | Open the link in that run's summary (branch `chore/marketplace-v<version>`), check it changes only `.claude-plugin/marketplace.json`, get one approval, merge. Until merged, Claude Code users stay on the previous version |
 
 Auth check command: n/a — no cloud credentials required
 Health check: n/a — no runtime service; validate by installing the marketplace bundle

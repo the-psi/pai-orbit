@@ -27,12 +27,15 @@ permissions:
 jobs:
   stats:
     runs-on: ubuntu-latest
+    # INSTALL_STATS_TOKEN lives in this environment, restricted to main, so a
+    # workflow on another branch cannot read it.
+    environment: stats
     steps:
       - name: Snapshot install stats
         env:
           REPO: ${{ github.repository }}
           # GITHUB_TOKEN may not be allowed to read /traffic/*; a fine-grained PAT
-          # with read access to this repo's Administration can be set as INSTALL_STATS_TOKEN.
+          # with read access to this repo's Administration can be set as INSTALL_STATS_TOKEN (environment secret on `stats`).
           TRAFFIC_TOKEN: ${{ secrets.INSTALL_STATS_TOKEN || github.token }}
           TOKEN: ${{ github.token }}
         run: |

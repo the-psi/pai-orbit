@@ -6,8 +6,11 @@ name: release-on-version-bump
 #   pai-orbit-codex.tar.gz        ← one count request from npx … init|update codex
 #   pai-orbit-copilot.tar.gz      ← one count request from npx … init|update copilot
 #   pai-orbit-claude-code.zip     ← Claude Code marketplace `archive` source
-# Then opens a PR (never a direct push, so main's branch protection stays intact)
-# that points .claude-plugin/marketplace.json at the new zip (url + sha256).
+# Then pushes a chore/marketplace-v<version> branch that points
+# .claude-plugin/marketplace.json at the new zip (url + sha256) and prints a link
+# to open the PR. It never pushes to main and never opens or approves a PR, so
+# main's branch protection stays intact and the workflow needs no PR permission
+# or stored token: a person opens the PR and a second person approves it.
 
 on:
   push:
@@ -17,7 +20,6 @@ on:
 
 permissions:
   contents: write
-  pull-requests: write
 
 concurrency:
   group: release
@@ -25,7 +27,7 @@ concurrency:
 
 jobs:
   release:
-    # workflow_dispatch from another ref must not create releases or open marketplace PRs.
+    # workflow_dispatch from another ref must not create releases or push marketplace branches.
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
@@ -161,16 +163,23 @@ jobs:
           # rebuilds it from the latest main); main itself is never pushed to.
           git push --force origin "HEAD:refs/heads/${BRANCH}"
 
-          # Close open marketplace PRs for other versions: they are stale.
-          for n in $(gh pr list --state open --search "head:chore/marketplace-v" --json number,headRefName \
-              --jq ".[] | select(.headRefName != \"${BRANCH}\" and (.headRefName | startswith(\"chore/marketplace-v\"))) | .number"); do
-            gh pr close "$n" --comment "Superseded by the v${VERSION} release."
-          done
+          # Delete marketplace branches for other versions: they are stale, and
+          # merging one would point Claude Code back at an older zip. Only exact
+          # chore/marketplace-v<x.y.z> names are touched.
+          git ls-remote --heads origin 'chore/marketplace-v*' | awk '{print $2}' | sed 's#^refs/heads/##' \
+            | grep -E '^chore/marketplace-v[0-9]+\.[0-9]+\.[0-9]+$' | grep -vx "$BRANCH" \
+            | while read -r old; do
+                git push origin --delete "$old" || echo "::warning::could not delete stale branch ${old}"
+              done || true
 
-          if [ -z "$(gh pr list --state open --head "$BRANCH" --json number --jq '.[0].number')" ]; then
-            gh pr create --base main --head "$BRANCH" \
-              --title "chore: switch Claude Code to the v${VERSION} release zip" \
-              --body "Automated by release-on-version-bump. Points \`.claude-plugin/marketplace.json\` at the v${VERSION} zip (url + sha256). Merge this so Claude Code users receive v${VERSION}; until it is merged they stay on the previous pointer."
-          else
-            echo "PR for ${BRANCH} already open; branch updated."
-          fi
+          LINK="https://github.com/${GITHUB_REPOSITORY}/compare/main...${BRANCH}?expand=1"
+          echo "::notice title=Open the marketplace PR::Claude Code stays on the previous version until this PR is merged: ${LINK}"
+          {
+            echo "### Action needed: open and merge the marketplace PR"
+            echo ""
+            echo "Release v${VERSION} is published. Claude Code users stay on the previous version until this PR is merged:"
+            echo ""
+            echo "[Open the PR for ${BRANCH}](${LINK})"
+            echo ""
+            echo "It must change only \`.claude-plugin/marketplace.json\`. A second person approves it."
+          } >> "$GITHUB_STEP_SUMMARY"
