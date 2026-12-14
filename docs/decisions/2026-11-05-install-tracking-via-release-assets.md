@@ -47,7 +47,8 @@ Concretely:
    `pai-orbit-claude-code.zip`, only if the release does not exist yet. A separate step points
    `.claude-plugin/marketplace.json` at this version's zip (`archive` source with `url` + `sha256`)
    whenever either differs, taking the sha from the existing asset on a rerun (never rebuilding,
-   never empty), rebasing on the latest `main`, and committing.
+   never empty), and opens a PR for it from a `chore/marketplace-v<version>` branch. The workflow
+   never pushes to `main`, so branch protection stays as it is; a person merges that PR.
 2. **Codex and Copilot installers** (`scripts/init/release-dist.js`) always copy the bundled
    `dist/`. They also make one request for `v<package.json version>/pai-orbit-<agent>.tar.gz`
    so GitHub counts the download; the body is drained and discarded (never written or installed),
@@ -93,7 +94,11 @@ the release is automatic. Never replace a published asset; fix forward with a ne
 - Counters lag ~15 minutes; one unexplained +1 was seen during testing.
 - Cursor's number (repo clones − CI) still includes team clones and Claude Code catalog clones.
 - Claude Code users below 2.1.224 can't use the `archive` source once `marketplace.json` switches.
-- The release workflow commits `marketplace.json` to `main` on every release.
+- The release workflow opens a PR for `marketplace.json` on every release instead of pushing to
+  `main`. Until a person merges it, Claude Code keeps the previous pointer (new releases don't reach
+  Claude Code users). A direct push would need a bot bypass of branch protection, which any
+  workflow in the repo could use, so it was rejected. Needs the "Allow GitHub Actions to create
+  pull requests" setting.
 - **Branch/tag pins (decided: option B):** `npx github:the-psi/pai-orbit#<ref> …` always installs
   that ref's bundled `dist/`; the count request only goes to the release for that ref's
   `package.json` version (a 404 there is harmless). Option A (install the release files) was
