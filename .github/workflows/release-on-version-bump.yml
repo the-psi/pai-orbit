@@ -173,13 +173,18 @@ jobs:
               done || true
 
           LINK="https://github.com/${GITHUB_REPOSITORY}/compare/main...${BRANCH}?expand=1"
-          echo "::notice title=Open the marketplace PR::Claude Code stays on the previous version until this PR is merged: ${LINK}"
+          echo "::notice title=Open the marketplace PR::Claude Code does not switch to the v${VERSION} zip until this PR is merged: ${LINK}"
+          # Also printed to the log. The url and sha256 are the values the
+          # approver checks the PR diff against: the branch is not protected.
           {
             echo "### Action needed: open and merge the marketplace PR"
             echo ""
-            echo "Release v${VERSION} is published. Claude Code users stay on the previous version until this PR is merged:"
+            echo "Release v${VERSION} is published. Until this PR is merged, Claude Code keeps its previous marketplace source (the previous release's zip; before the first marketplace PR, the repo folder, which is not counted):"
             echo ""
             echo "[Open the PR for ${BRANCH}](${LINK})"
             echo ""
-            echo "It must change only \`.claude-plugin/marketplace.json\`. A second person approves it."
-          } >> "$GITHUB_STEP_SUMMARY"
+            echo "The PR must change only \`.claude-plugin/marketplace.json\`, to exactly these values. A second person approves it."
+            echo ""
+            echo "- url: \`${URL}\`"
+            echo "- sha256: \`${SHA}\` (the digest shown for \`pai-orbit-claude-code.zip\` on the release page)"
+          } | tee -a "$GITHUB_STEP_SUMMARY"

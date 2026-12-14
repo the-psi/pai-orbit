@@ -49,7 +49,8 @@ Concretely:
    whenever either differs, taking the sha from the existing asset on a rerun (never rebuilding,
    never empty), and pushes that change to a `chore/marketplace-v<version>` branch with a link to
    open the PR. The workflow never pushes to `main` and never opens or approves a PR, so branch
-   protection stays as it is: a person opens the PR and a second person approves it.
+   protection stays as it is: a person opens the PR and a second person approves it, checking the
+   `url` and `sha256` against the values the workflow prints in its run summary.
 2. **Codex and Copilot installers** (`scripts/init/release-dist.js`) always copy the bundled
    `dist/`. They also make one request for `v<package.json version>/pai-orbit-<agent>.tar.gz`
    so GitHub counts the download; the body is drained and discarded (never written or installed),
@@ -57,8 +58,8 @@ Concretely:
    silent, and `PAI_ORBIT_OFFLINE=1` skips it. Install commands don't change. Node built-ins only.
 3. **Claude Code** installs the plugin from the release zip via the marketplace `archive` source
    (Claude Code ≥ 2.1.224). Adding the marketplace still clones the repo to read the catalog. A
-   branch marketplace add (`#<branch>`) reads that branch's `marketplace.json`, which after the
-   first release points at the last released zip, not the branch's own files.
+   branch marketplace add (`#<branch>`) reads that branch's `marketplace.json`, which once the
+   first marketplace PR is merged points at the last released zip, not the branch's own files.
 4. **Cursor** keeps installing from the repo (its marketplace has no archive source).
 5. **Daily stats** (`.github/workflows/install-stats.yml`) write download counts and clones (minus
    CI checkouts) to `docs/reports/install-stats/` on a `stats` branch, without checking out the repo.
@@ -110,7 +111,8 @@ the release is automatic. Never replace a published asset; fix forward with a ne
 - Offline or blocked installs aren't counted; the request adds at most ~3 s at exit.
 
 **Neutral:**
-- `marketplace.json` is not edited by hand; the first release switches it to the zip.
+- `marketplace.json` is not edited by hand; the release workflow prepares the change on a branch and
+  the first merged marketplace PR switches it to the zip.
 
 ## Related Decisions
 

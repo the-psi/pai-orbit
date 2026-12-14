@@ -104,7 +104,7 @@ Test repo `chetansharmapsi/pai-orbit-install-test`, synced to the PR branch (onl
 
 | Check | Result |
 |---|---|
-| Release workflow on version bump | Release created with 3 assets (digests recorded); bot committed `marketplace.json` to `main` |
+| Release workflow on version bump | Release created with 3 assets (digests recorded); bot committed `marketplace.json` to `main` (design at that date; replaced by the branch + person-opened PR step, tested below) |
 | Manual rerun (release exists) | Build/release skipped, marketplace step ran, zip not downloaded (count stayed 0) |
 | Broken `marketplace.json` (folder source), then rerun | Pointer restored with the same sha as the asset digest |
 | `init codex`, `update codex`, `init copilot` via `npx github:…` | Installed bundled files, exit 0 |
@@ -116,3 +116,24 @@ Counters took 10 to 15 minutes to update. Codex and Copilot counted exactly one 
 run. Claude Code's count rose on a refresh/update with no version change, so it can run higher than real
 installs (which command caused it was not isolated). `dist-freshness` failed once in the test repo because
 copying from Windows dropped executable bits; restored from the PR's index, then green.
+
+## Re-test of the marketplace branch step (2026-12-14)
+
+The release workflow no longer writes to `main`. It pushes a `chore/marketplace-v<version>` branch
+and prints a PR link; a person opens the PR. Tested in the same test repo
+(`chetansharmapsi/pai-orbit-install-test`, `main` unprotected, so the real repo's branch protection
+and Actions settings are not covered).
+
+| Test | Result |
+|------|--------|
+| Rerun on an existing release (`v1.16.0`) with a deliberately wrong sha in `marketplace.json` | Branch `chore/marketplace-v1.16.0` pushed with a one-file diff restoring the correct sha; zip not downloaded (count unchanged); no PR opened |
+| Fresh release: version bumped to 1.16.1 on `main` | Release `v1.16.1` created with 3 assets; branch `chore/marketplace-v1.16.1` pushed, one commit ahead of `main`, changing only `.claude-plugin/marketplace.json` (`url` and `sha256`) |
+| sha in the branch vs the published asset | Equal to the digest GitHub records for `pai-orbit-claude-code.zip` |
+| Run summary / log | PR link, `url` and `sha256` printed; notice annotation with the link |
+| Stale branches | `chore/marketplace-v1.15.0` and `chore/marketplace-v1.16.0` deleted by the next run; an unrelated `chore/marketplace-vnext` left alone |
+| Person-opened PR | Opened from the branch, showed one changed file, merged; `main` then pointed at the `v1.16.1` zip with the correct sha |
+| Merging the marketplace PR | Did not start the release workflow again |
+
+Not covered: installing in Claude Code from the `v1.16.1` zip (the archive install was tested on
+2026-11-07 and 2026-12-04), and whether the printed link opens GitHub's PR form in a browser (the PR
+was opened with the CLI).
