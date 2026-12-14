@@ -14,13 +14,6 @@ approval_policy = "on-request"
 # - danger-full-access: no sandbox — only use inside an already-sandboxed CI environment
 sandbox_mode = "workspace-write"
 
-# Multi-agent bounds. Multi-agent collaboration tools (spawn_agent, send_input,
-# resume_agent, wait_agent, close_agent) are enabled by features.multi_agent
-# (stable, default true). These bounds keep parallel work from fanning out
-# uncontrollably.
-max_threads = 4
-max_depth = 2
-
 # ── MCP servers ────────────────────────────────────────────────────────────
 # Uncomment and configure servers per your team's tooling. pai-orbit ships no
 # MCP integrations by default; add them here as your setup requires.
@@ -44,3 +37,20 @@ max_depth = 2
 #
 # [features]
 # multi_agent = true
+
+# ── Multi-agent bounds ─────────────────────────────────────────────────────
+# Multi-agent collaboration tools (spawn_agent, send_input, resume_agent,
+# wait_agent, close_agent) are enabled by features.multi_agent (stable, default
+# true). These bounds keep parallel work from fanning out uncontrollably.
+# Codex reads max_threads / max_depth only inside [agents]; at the top level they
+# are ignored (newer Codex warns at startup).
+# max_threads caps concurrently open agents and works on every runtime we tested.
+# max_depth caps nesting on Codex's V1 multi-agent runtime ONLY; the V2 runtime
+# ignores it (documented in Codex's source, openai/codex PR #20180). On V2, /build
+# keeps agents flat through its instructions ("no agent spawns children"), which
+# is advice to the model, not a Codex limit.
+# Keep this table LAST in the file: `update` appends a missing table together
+# with every line after it.
+[agents]
+max_threads = 4
+max_depth = 1

@@ -176,10 +176,11 @@ Implements Playwright automation from a generated test plan — the automation c
 **Writes:** docs/wip/review-\*.md, docs/wip/security-review-\*.md  
 **Switch to:** `/build` for fixes, `/design` for architecture decisions
 
-Two sub-modes:
+Sub-modes and targets:
 - `/review` — full review: architecture conformance against `constraints.md`, conventions from CLAUDE.md, requirements match, safety. Runs the security pass automatically when the diff touches auth, routes, input, uploads, outbound calls, logging, CI/CD or IaC, or adds or changes secrets or credentials — no flag needed
 - `/review security` — security-focused pass: OWASP checklist (injection, auth incl. JWT config, authorisation incl. role guards on every changed route and API version, business logic, secrets, input validation incl. mass assignment and uploads, SSRF and deserialization, API hardening, client-side, logging, CI/CD and IaC, dependencies, cryptography, cloud/IAM), with the LLM first filtering the checklist to what applies to the diff and showing you a short tick-list. Live verification is one item on it: it runs every check a running app can answer (auth required, role guard, token lifetime, field exposure, verbose errors, injection differential on GET parameters, headers and CORS) on the changed routes only, against a local instance with throwaway accounts — rules in `core/reference/live-verification.md`, run only after a yes. Critical and High findings block merge.
 - `/review full` — both passes, always
+- `/review <PR number | PR URL>` — review that specific PR (looked up across the repos of the setup; never guessed from the current branch)
 
 Produces sign-off documents the architect or tech lead can reference as an approval record.
 
