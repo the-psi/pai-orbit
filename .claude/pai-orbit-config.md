@@ -65,7 +65,7 @@ Release steps:
 | Verify dist | Review `git diff` under `plugins/pai-orbit/dist/` — never hand-edit these files |
 | Commit | Commit core changes + regenerated `dist/` together |
 | Tag + GitHub release | Automatic: `release-on-version-bump` runs when the version bump lands on `main` |
-| Marketplace PR | Open the link in that run's summary or in the reminder issue the run opens (branch `chore/marketplace-v<version>`), check it changes only `.claude-plugin/marketplace.json` and that the `url` and `sha256` match the values printed in the run summary, get one approval, merge right after it (check the diff again if the branch changed after the approval). Until merged, Claude Code keeps its previous marketplace source (the previous release's zip; before the first marketplace PR, the repo folder, which is not counted) |
+| Marketplace PR | Open the link in that run's summary or in the reminder issue the run opens (branch `chore/marketplace-v<version>`), check it changes only `.claude-plugin/marketplace.json` and that the `url` and `sha256` match the values printed in the run summary, get one approval, merge right after it (check the diff again if the branch changed after the approval). If the PR body no longer says "Closes #<issue>", close the reminder issue by hand. Until merged, Claude Code keeps its previous marketplace source (the previous release's zip; before the first marketplace PR, the repo folder, which is not counted) |
 
 Auth check command: n/a — no cloud credentials required
 Health check: n/a — no runtime service; validate by installing the marketplace bundle

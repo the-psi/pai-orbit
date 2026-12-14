@@ -62,7 +62,8 @@ pai-orbit is a static content pipeline, not a running service: `core/` is the si
 truth for every mode, skill, agent, hook, and template; each of the 5 adapters compiles `core/`
 into its own `dist/<tool>/` bundle, which is committed to git and is what consumers actually
 install. There are no data stores, no runtime auth, and no API surface — the only "deploy" is a
-version bump + rebuild + commit. Full declaration, trust boundaries, and hard constraints
+version bump + rebuild + commit, then, for Claude Code, merging the marketplace PR the release
+workflow prepares. Full declaration, trust boundaries, and hard constraints
 (including the full-adapter-parity and `dist/` backward-compatibility rules enforced by `/build`
 and `/review`): [docs/architecture/system.md](docs/architecture/system.md),
 [docs/architecture/constraints.md](docs/architecture/constraints.md).
