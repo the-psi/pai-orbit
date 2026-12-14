@@ -50,7 +50,8 @@ Concretely:
    never empty), and pushes that change to a `chore/marketplace-v<version>` branch with a link to
    open the PR. The workflow never pushes to `main` and never opens or approves a PR, so branch
    protection stays as it is: a person opens the PR and a second person approves it, checking the
-   `url` and `sha256` against the values the workflow prints in its run summary.
+   `url` and `sha256` against the values the workflow prints in its run summary. The workflow also
+   opens a reminder issue ("Open the marketplace PR for v<version>") that the PR closes.
 2. **Codex and Copilot installers** (`scripts/init/release-dist.js`) always copy the bundled
    `dist/`. They also make one request for `v<package.json version>/pai-orbit-<agent>.tar.gz`
    so GitHub counts the download; the body is drained and discarded (never written or installed),

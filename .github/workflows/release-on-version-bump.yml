@@ -11,6 +11,7 @@ name: release-on-version-bump
 # to open the PR. It never pushes to main and never opens or approves a PR, so
 # main's branch protection stays intact and the workflow needs no PR permission
 # or stored token: a person opens the PR and a second person approves it.
+# A reminder issue is opened so that manual step is not forgotten.
 
 on:
   push:
@@ -20,6 +21,8 @@ on:
 
 permissions:
   contents: write
+  # Only for the reminder issue; cannot change code or approve anything.
+  issues: write
 
 concurrency:
   group: release
@@ -167,15 +170,36 @@ jobs:
           # merging one would point Claude Code back at an older zip. Only exact
           # chore/marketplace-v<x.y.z> names are touched.
           git ls-remote --heads origin 'chore/marketplace-v*' | awk '{print $2}' | sed 's#^refs/heads/##' \
-            | grep -E '^chore/marketplace-v[0-9]+\.[0-9]+\.[0-9]+$' | grep -vx "$BRANCH" \
+            | grep -E '^chore/marketplace-v[0-9]+\.[0-9]+\.[0-9]+$' | grep -Fvx "$BRANCH" \
             | while read -r old; do
                 git push origin --delete "$old" || echo "::warning::could not delete stale branch ${old}"
               done || true
 
-          LINK="https://github.com/${GITHUB_REPOSITORY}/compare/main...${BRANCH}?expand=1"
+          # Reminder issue, so the manual PR is not forgotten. Its number goes
+          # into the PR link ("Closes #n"), so merging the PR closes it. A failure
+          # here only warns: the release and the branch are already in place.
+          TITLE="Open the marketplace PR for v${VERSION}"
+          ISSUES=$(gh issue list --state open --limit 200 --json number,title || echo '[]')
+          printf '%s' "$ISSUES" \
+            | jq -r --arg t "$TITLE" '.[] | select((.title | startswith("Open the marketplace PR for v")) and .title != $t) | .number' \
+            | while read -r n; do
+                gh issue close "$n" --comment "Superseded by the v${VERSION} release." || echo "::warning::could not close stale reminder issue #${n}"
+              done || true
+          ISSUE=$(printf '%s' "$ISSUES" | jq -r --arg t "$TITLE" '[.[] | select(.title == $t)][0].number // empty' || true)
+          if [ -z "$ISSUE" ]; then
+            ISSUE=$(gh issue create --title "$TITLE" --body "Details follow." | sed -n 's#.*/issues/\([0-9][0-9]*\)$#\1#p' || true)
+          fi
+          [ -n "$ISSUE" ] || echo "::warning::could not create the reminder issue"
+
+          enc() { jq -rn --arg v "$1" '$v|@uri'; }
+          PR_TITLE="chore: switch Claude Code to the v${VERSION} release zip"
+          PR_BODY="Points .claude-plugin/marketplace.json at the v${VERSION} release zip (url + sha256 from the release workflow run)."
+          [ -z "$ISSUE" ] || PR_BODY="${PR_BODY} Closes #${ISSUE}"
+          LINK="https://github.com/${GITHUB_REPOSITORY}/compare/main...${BRANCH}?quick_pull=1&title=$(enc "$PR_TITLE")&body=$(enc "$PR_BODY")"
           echo "::notice title=Open the marketplace PR::Claude Code does not switch to the v${VERSION} zip until this PR is merged: ${LINK}"
           # Also printed to the log. The url and sha256 are the values the
           # approver checks the PR diff against: the branch is not protected.
+          NOTE="$RUNNER_TEMP/marketplace-note.md"
           {
             echo "### Action needed: open and merge the marketplace PR"
             echo ""
@@ -183,8 +207,10 @@ jobs:
             echo ""
             echo "[Open the PR for ${BRANCH}](${LINK})"
             echo ""
-            echo "The PR must change only \`.claude-plugin/marketplace.json\`, to exactly these values. A second person approves it."
+            echo "The PR must change only \`.claude-plugin/marketplace.json\`, to exactly these values. A second person approves it; merge right after the approval, and check the diff again if the branch changed after it."
             echo ""
             echo "- url: \`${URL}\`"
             echo "- sha256: \`${SHA}\` (the digest shown for \`pai-orbit-claude-code.zip\` on the release page)"
-          } | tee -a "$GITHUB_STEP_SUMMARY"
+          } > "$NOTE"
+          tee -a "$GITHUB_STEP_SUMMARY" < "$NOTE"
+          [ -z "$ISSUE" ] || gh issue edit "$ISSUE" --body-file "$NOTE" >/dev/null || echo "::warning::could not update reminder issue #${ISSUE}"

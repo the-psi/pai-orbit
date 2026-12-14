@@ -126,14 +126,29 @@ and Actions settings are not covered).
 
 | Test | Result |
 |------|--------|
-| Rerun on an existing release (`v1.16.0`) with a deliberately wrong sha in `marketplace.json` | Branch `chore/marketplace-v1.16.0` pushed with a one-file diff restoring the correct sha; zip not downloaded (count unchanged); no PR opened |
+| Rerun on an existing release (`v1.16.0`) with a deliberately wrong sha in `marketplace.json` | Branch `chore/marketplace-v1.16.0` (pre-created by hand at `main`, so the bot's push was a fast-forward, not a forced rebuild) updated with a one-file diff restoring the correct sha; the log shows the zip was not downloaded; no PR opened |
 | Fresh release: version bumped to 1.16.1 on `main` | Release `v1.16.1` created with 3 assets; branch `chore/marketplace-v1.16.1` pushed, one commit ahead of `main`, changing only `.claude-plugin/marketplace.json` (`url` and `sha256`) |
 | sha in the branch vs the published asset | Equal to the digest GitHub records for `pai-orbit-claude-code.zip` |
 | Run summary / log | PR link, `url` and `sha256` printed; notice annotation with the link |
-| Stale branches | `chore/marketplace-v1.15.0` and `chore/marketplace-v1.16.0` deleted by the next run; an unrelated `chore/marketplace-vnext` left alone |
+| Stale branches | Hand-made stale branches: `chore/marketplace-v1.15.0` deleted by the `v1.16.0` rerun, `chore/marketplace-v1.16.0` deleted by the `v1.16.1` run; an unrelated `chore/marketplace-vnext` left alone by both |
 | Person-opened PR | Opened from the branch, showed one changed file, merged; `main` then pointed at the `v1.16.1` zip with the correct sha |
 | Merging the marketplace PR | Did not start the release workflow again |
+| Forced rebuild of an existing branch (wrong sha put on `main` again; the merged `chore/marketplace-v1.16.1` branch was behind `main`) | Branch rebuilt from the latest `main`: one commit ahead, none behind, changing only `marketplace.json` |
+| Reminder issue | "Open the marketplace PR for v1.16.1" opened with the PR link, `url` and `sha256`; the link pre-fills the PR title and a body ending "Closes #<issue>"; a hand-made stale reminder for `v1.15.0` was closed |
+| Rerun with the reminder issue already open | No second issue; branch unchanged in shape (one ahead, none behind) |
 
-Not covered: installing in Claude Code from the `v1.16.1` zip (the archive install was tested on
-2026-11-07 and 2026-12-04), and whether the printed link opens GitHub's PR form in a browser (the PR
-was opened with the CLI).
+Not covered:
+
+- Installing in Claude Code from the `v1.16.1` zip (the archive install was tested on 2026-11-07 and
+  2026-12-04).
+- Whether the printed link opens GitHub's PR form with the title and body filled in, and whether
+  merging that PR closes the reminder issue (the test PR was opened with the CLI, before the
+  reminder issue existed).
+- The `environment: stats` line in `install-stats.yml`: it has not run anywhere. The test repo has
+  no `stats` environment, and its `stats` job has failed since 2026-12-07 with `HTTP 401 Bad
+  credentials` on `traffic/clones` (the test repo's token stopped working), so "stats job green"
+  above describes runs up to 2026-12-06. With the environment restricted to `main`, a manual run of
+  `install-stats` from another branch will have its `stats` job rejected.
+
+During these runs the three `v1.16.1` assets each went from 0 to 1 download. The workflow does not
+download the tarballs, so this was not the workflow; the source was not identified.
