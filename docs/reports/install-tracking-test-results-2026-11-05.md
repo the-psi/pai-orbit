@@ -136,14 +136,12 @@ and Actions settings are not covered).
 | Forced rebuild of an existing branch (wrong sha put on `main` again; the merged `chore/marketplace-v1.16.1` branch was behind `main`) | Branch rebuilt from the latest `main`: one commit ahead, none behind, changing only `marketplace.json` |
 | Reminder issue | "Open the marketplace PR for v1.16.1" opened with the PR link, `url` and `sha256`; the link pre-fills the PR title and a body ending "Closes #<issue>"; a hand-made stale reminder for `v1.15.0` was closed |
 | Rerun with the reminder issue already open | No second issue; branch unchanged in shape (one ahead, none behind) |
+| PR opened by a person from the link in the reminder issue (in a browser) | PR form opened with the title and the body (ending "Closes #3") filled in; the PR changed only `marketplace.json`; after the merge the reminder issue closed by itself, `main` had the correct sha, and the release workflow did not run again |
 
 Not covered:
 
 - Installing in Claude Code from the `v1.16.1` zip (the archive install was tested on 2026-11-07 and
   2026-12-04).
-- Whether the printed link opens GitHub's PR form with the title and body filled in, and whether
-  merging that PR closes the reminder issue (the test PR was opened with the CLI, before the
-  reminder issue existed).
 - The `environment: stats` line in `install-stats.yml`: it has not run anywhere. The test repo has
   no `stats` environment, and its `stats` job has failed since 2026-12-07 with `HTTP 401 Bad
   credentials` on `traffic/clones` (the test repo's token stopped working), so "stats job green"
