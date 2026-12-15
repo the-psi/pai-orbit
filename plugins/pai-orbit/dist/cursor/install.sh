@@ -34,6 +34,7 @@ RULES=(
 REFERENCE=(
   "reference/architecture-decomposition.md"
   "reference/architecture-styles.md"
+  "reference/decide-or-ask.md"
   "reference/docs-path-resolution.md"
   "reference/live-verification.md"
   "reference/security-findings.md"

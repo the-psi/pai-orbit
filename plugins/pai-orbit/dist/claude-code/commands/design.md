@@ -12,6 +12,19 @@ Switch out when:
 - You are ready to implement → `/build`
 - Priority of this feature needs deciding → `/plan`
 
+## Ask level
+
+Resolve the ask level per `reference/decide-or-ask.md` at session start, and state it.
+
+- **`one-by-one`** (the default when the config says nothing): follow this mode exactly as written below.
+- **`decide-first`**: every read, gate and output below stays. What changes is the rule to take one decision area at a time and wait for the user's pick:
+  - Work through **all** decision areas first. For each, still weigh 2–3 options and their trade-offs.
+  - A choice that only affects how the code is built and can be changed later: take the option that follows what the project already does, and record it under `## Assumptions` with its source.
+  - A choice that is irreversible, changes what a user experiences, crosses a declared boundary or constraint, or needs an ADR: it needs direct evidence (`reference/decide-or-ask.md` section 2). Without it, it is a question — keep the options and your recommendation for the question.
+  - Run the second check (section 5), then present **one message**: the draft design with its decisions and sources, followed by every question (section 4).
+  - After the reply, write the output with `## Assumptions` (section 3) and append the answers to `decisions-log.md` (section 6).
+  - The impact analysis gate applies unchanged: no analysis report, no design.
+
 ## Behaviour
 
 **At session start — related open-story gate:** For ticketed design work, run the board skill's Related open-story check before impact analysis or design discussion. Skip for standalone design work.
@@ -43,7 +56,7 @@ Switch out when:
 
 Every design session should end by:
 
-1. **Save output.** Write to `<docs root>/features/<feature>/design.md` or `<docs root>/decisions/YYYY-MM-DD-<slug>.md`. List open questions explicitly — who owns each, what is blocked on it.
+1. **Save output.** Write to `<docs root>/features/<feature>/design.md` or `<docs root>/decisions/YYYY-MM-DD-<slug>.md`. List open questions explicitly — who owns each, what is blocked on it. At ask level `decide-first`, end `design.md` with `## Assumptions` in the format of `reference/decide-or-ask.md` section 3.
 
 2. **Commit.** Use `/git` to stage and commit the design file:
    ```

@@ -220,6 +220,21 @@ docs: {{DOCS_MCP_SERVER}}
 
 ---
 
+## Decision style
+<!-- How much a command decides itself, and how it asks the rest. See reference/decide-or-ask.md -->
+<!-- Without this section, every command asks one point at a time (one-by-one). -->
+
+Ask level: {{ASK_LEVEL}}
+<!-- Choose one: decide-first | one-by-one -->
+<!-- decide-first: decide from evidence, record each decision with its source, ask the rest in one message -->
+<!-- one-by-one: ask and confirm each point in turn -->
+
+Second check: {{SECOND_CHECK}}
+<!-- Choose one: on | off — only used at decide-first -->
+<!-- on: /groom and /design have their Assumptions checked by a separate reader before asking -->
+
+---
+
 ## System Docs
 <!-- Optional — omit this entire section for single-repo projects -->
 <!-- Include when this service repo is part of a multi-repo project and a separate repo holds system-level docs -->

@@ -43,6 +43,11 @@ Ask all unresolved questions in a single block — do not ask one at a time. Cov
     - **Git**: GitHub MCP / GitLab MCP / none
     - **Board**: GitHub Projects MCP / Linear MCP / Jira MCP / none
     - **Docs**: Confluence MCP / Notion MCP / none
+11. **How should commands ask you questions?** (`reference/decide-or-ask.md`)
+    - **`decide-first`** — a command decides what the documents and code support, writes down each decision with its source, and asks everything else in one message.
+    - **`one-by-one`** — a command asks and confirms each point in turn. This is how pai-orbit worked before this setting existed.
+
+    Ask this on a first setup. On a re-run, when `.claude/pai-orbit-config.md` already exists and has no `## Decision style` section, do **not** add one and do not ask: the project keeps `one-by-one` until the team adds the section itself. Mention the setting once in the summary so they know it exists.
 
     If MCP servers are configured, they will be preferred over CLI shell commands at runtime (with shell as fallback). If none are configured, all operations use shell commands — no MCP setup is required.
 
@@ -217,6 +222,8 @@ Create the following files. Tell the user what was created and what they need to
 Use the template at `templates/pai-orbit-config.md.template`. Fill all sections from the answers above and the board discovery in Step 2b.
 
 For the `## Agile Board → columns` table, use **only** the column names and labels confirmed in Step 2b — never write placeholder or example values. Delete the tool-specific comment blocks that don't apply to the chosen board type.
+
+For the `## Decision style` section: write `Ask level` with the answer to question 11, and `Second check: on` when the answer is `decide-first`. On a re-run where the existing config has no such section, leave it out (see question 11).
 
 For the `## Mode transitions` section, write the map confirmed in Step 2b with the real board IDs and column IDs — never placeholders. Keep only the board-IDs header that matches the board type.
 
