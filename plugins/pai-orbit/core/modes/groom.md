@@ -7,6 +7,19 @@ Switch out when:
 - The feature is groomed and ready for design → `/design`
 - Priority of the feature needs deciding → `/plan`
 
+## Ask level
+
+Resolve the ask level per `reference/decide-or-ask.md` before the entry gate, and state it.
+
+- **`one-by-one`** (the default when the config says nothing): follow this mode exactly as written below.
+- **`decide-first`**: the three phases, their order and every check stay. What changes is each place below that says to confirm with the user, wait for an answer, or let the user pick:
+  - Work through Phases 1, 1b, 2 and 3 **without stopping**, settling each point from evidence as `reference/decide-or-ask.md` sections 1–2 allow. A point the evidence does not settle is held as a question; continue with a stated assumed answer.
+  - Purpose, each scope item, each scenario (In scope / Out of scope) and each consumer found by the consumer check are **all** points under that rule. A scenario or consumer is not in or out because it is plausible — it needs a source, or it is a question.
+  - Look ahead: add the functional questions that `/test`, `/design` and `/build` would otherwise come back with — thresholds, edge-case behaviour, error text a user sees.
+  - Run the second check (section 5), then present **one message**: the draft purpose, scope, scenarios and requirements with their sources, followed by every question (section 4). The per-phase announcements are replaced by this one message.
+  - After the reply, write the output file with `## Assumptions` (section 3) and append the answers to `decisions-log.md` (section 6).
+  - The entry gate, the classification of the issue, the Session close readiness gate and the block on open functional gaps apply unchanged. A functional gap is never closed by an assumption — only by a source or an answer.
+
 ## Entry gate — ticket number
 
 Before Phase 1 begins, resolve which board ticket this session is for:
@@ -261,6 +274,11 @@ Explicit list of what this feature does NOT include.
 
 ## Open questions
 - [ ] Question — owner: <name>
+
+## Assumptions
+<!-- Only at ask level `decide-first`; omit this section at `one-by-one`. Format: reference/decide-or-ask.md section 3. -->
+| # | Decision | Source | Check at approval |
+|---|----------|--------|-------------------|
 
 ## Acceptance criteria  
 Testable conditions that define done (must cover all confirmed scenarios):

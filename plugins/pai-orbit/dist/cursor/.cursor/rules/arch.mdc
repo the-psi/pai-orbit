@@ -54,6 +54,8 @@ Run when there is little or no code and the architecture has to be **decided**, 
 
 If neither domain docs nor process maps nor UX docs exist, say so: the architecture would rest on assumptions. Offer `/domain` or `/process-map` first, or proceed with every assumption recorded in `drivers.md → ## Assumptions`. Let the user choose.
 
+**Ask level:** resolve it per `reference/decide-or-ask.md` and state it. At `one-by-one` (the default), run exactly as written below. At `decide-first`, keep the phases, their order and their outputs, but work through all of them before asking: every element of the context, each boundary, the style choice, each constraint and each stack choice is a point settled from the inputs read above (sections 1–2), or held as a question. Architecture choices are hard to undo, so they need **direct** evidence — a similar case is not enough. The ranking of the quality scenarios is always a question unless a source states it. Present one message — the draft architecture with the source of each decision, then every question (section 4) — and write the files after the reply, with the decisions taken recorded in `drivers.md → ## Assumptions`.
+
 **Run as phases, one decision at a time** — the same confirm-as-you-go discipline as `/groom` and `/design`. Each phase ends with the user confirming before the next starts. Never present the whole architecture at once. Write each phase's file section as soon as it is confirmed, so a session interrupted halfway keeps its progress.
 
 **Phase 1 — Drivers** → `<target>/architecture/drivers.md` (from `templates/docs/architecture/drivers.md`)

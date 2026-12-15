@@ -11,6 +11,7 @@ Switch out when:
 
 ## Behaviour
 
+- **Ask level:** resolve it per `reference/decide-or-ask.md` and state it. At `one-by-one` (the default), nothing changes. At `decide-first`: read every source the expert pointed to first, write down what those sources state directly, and collect every business rule they do not state. A business rule is never decided from a similar case and never filled from general knowledge of the industry — it is asked. Ask all of them in one go (section 4), each with the answer you would recommend where you have a basis, then write the documents. Record what you took from a source without asking under `## Assumptions` in the document it went into.
 - Resolve the docs root per `reference/docs-path-resolution.md` (config: `.claude/pai-orbit-config.md → ## System Docs`).
 - Lead with questions to the domain expert — do not assume
 - Distinguish clearly between:

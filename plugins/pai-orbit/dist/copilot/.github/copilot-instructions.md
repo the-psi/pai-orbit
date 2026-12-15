@@ -47,7 +47,7 @@ All mode and skill prompts live in `.github/prompts/`. Invoke them by typing `/<
 - `[skill]` — invokable procedures (7): `/analysis`, `/board`, `/data-model`, `/epic`, `/git`, `/process-map`, `/simplify`
 - `[agent]` — agent-mode prompts (9, Pro/Business agentic; Free regular):
   - Service builders (7): `/django-builder`, `/express-builder`, `/fastapi-builder`, `/generic-service-builder`, `/infra-builder`, `/nextjs-builder`, `/react-vite-builder`
-  - Named sub-agents (2): `/docs-writer` (writes documentation; edits files in `docs/`), `/cross-repo-impact` (read-only cross-repo analysis; no file edits)
+  - Named sub-agents (3): `/docs-writer` (writes documentation; edits files in `docs/`), `/cross-repo-impact` (read-only cross-repo analysis; no file edits), `/assumption-checker` (read-only check of a document's Assumptions table against its sources; no file edits)
 
 Auto-attaching instructions files in `.github/instructions/`:
 

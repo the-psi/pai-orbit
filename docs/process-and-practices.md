@@ -77,6 +77,8 @@ The discipline: **switch modes when the headspace or output destination changes.
 
 **Flag ambiguity, don't assume.** Requirements with hidden assumptions create build debt. Design decisions made without flagging uncertainty create architectural debt. When something is unclear, name it as an open question with an owner. "I don't know" is a better output than a confident guess.
 
+**Choose how commands ask.** A project sets an ask level in `.claude/pai-orbit-config.md → ## Decision style`. At `one-by-one` (the default, and what every existing project keeps) a command asks each question as it comes up. At `decide-first` it reads the project's documents first, decides what they directly support, writes each decision with its source under `## Assumptions`, and asks everything else in one go with a recommended answer for each. Business rules are never decided from a similar case — they are asked. The rule lives in one file, `core/reference/decide-or-ask.md`.
+
 **CLAUDE.md is the contract.** This file tells Claude everything project-specific: architecture, stack, conventions, key files, deployment. Keep it current. Stale CLAUDE.md leads to wrong assumptions that compound over time.
 
 ---

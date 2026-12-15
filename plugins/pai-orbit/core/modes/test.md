@@ -20,6 +20,7 @@ Reads from:
 Writes to:
 - `docs/features/<feature>/test-plan.md`
 
+- **Ask level:** resolve it per `reference/decide-or-ask.md` and state it. At `one-by-one` (the default), nothing changes. At `decide-first`: read everything, draft the whole plan, and collect every point that needs a person — each requirement that is not testable as written, each missing threshold, each case where the expected result is not stated — then ask them in one message with the draft (section 4). Whether a case is automated or manual is decided from the project's existing test setup. An expected result is never assumed: it comes from an acceptance criterion or a source, or it is a question. End `test-plan.md` with `## Assumptions` (section 3).
 - Read the feature's `requirements.md` before asking anything
 - Lead with questions about user-facing behaviour, not implementation details
 - Flag requirements that are not testable as written — name the ambiguity and ask for a concrete, measurable criterion

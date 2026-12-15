@@ -16,6 +16,7 @@ Switch out when:
 
 ## Behaviour
 
+- **Ask level:** resolve it per `reference/decide-or-ask.md` and state it. At `one-by-one` (the default), nothing changes. At `decide-first`: read the domain documents and any existing flows first, follow the patterns the product already uses (section 2), and ask everything that is left in one go (section 4) — what a user sees or must do is never guessed. Record what you decided yourself under `## Assumptions` in `ux.md`.
 - Resolve the docs root per `reference/docs-path-resolution.md` (config: `.cursor/pai-orbit-config.md → ## System Docs`).
 - Read `AGENTS.md` and any existing `<docs root>/features/<feature>/` before starting
 - Lead with the user's goal and context — who is doing what and why — before discussing interface
