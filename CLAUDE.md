@@ -2,7 +2,7 @@
 
 A structured developer methodology harness for Claude Code that enforces disciplined working modes, prevents context loss, and produces local-first documentation at every stage of development.
 
-**Author:** Pratham Software (PSI) | **License:** MIT | **Version:** 1.15.2
+**Author:** Pratham Software (PSI) | **License:** MIT | **Version:** 1.16.0
 
 ---
 
@@ -62,7 +62,8 @@ pai-orbit is a static content pipeline, not a running service: `core/` is the si
 truth for every mode, skill, agent, hook, and template; each of the 5 adapters compiles `core/`
 into its own `dist/<tool>/` bundle, which is committed to git and is what consumers actually
 install. There are no data stores, no runtime auth, and no API surface — the only "deploy" is a
-version bump + rebuild + commit. Full declaration, trust boundaries, and hard constraints
+version bump + rebuild + commit, then, for Claude Code, merging the marketplace PR the release
+workflow prepares. Full declaration, trust boundaries, and hard constraints
 (including the full-adapter-parity and `dist/` backward-compatibility rules enforced by `/build`
 and `/review`): [docs/architecture/system.md](docs/architecture/system.md),
 [docs/architecture/constraints.md](docs/architecture/constraints.md).
@@ -196,7 +197,7 @@ git clone https://github.com/the-psi/pai-orbit
 /plugin install pai-orbit@the-psi
 ```
 
-Marketplace.json points at `plugins/pai-orbit/dist/claude-code/`, which is the committed build output. To rebuild it after editing `core/`, run `bash plugins/pai-orbit/build.sh`.
+Until the first marketplace PR is merged, `marketplace.json` points at `plugins/pai-orbit/dist/claude-code/` (the committed build output); after that, each release's marketplace PR (branch `chore/marketplace-v<version>`, pushed by the release workflow; a person opens and merges it) points it at the release zip (`archive` source with url + sha256). Once it points at the zip, `/plugin marketplace add /absolute/path/to/pai-orbit` installs the last released zip, not your checkout, so to try local `core/` edits in Claude Code load the built folder directly (for example `claude --plugin-dir plugins/pai-orbit/dist/claude-code`). To rebuild it after editing `core/`, run `bash plugins/pai-orbit/build.sh`.
 
 Then run `/setup` in your target project to generate all config and scaffold files.
 

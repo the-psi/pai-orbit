@@ -22,6 +22,7 @@ paths converge on the same templates and the same built `dist/copilot/` tree.
 | `lib/cursor.js` | Stub — points users at `/setup` inside Cursor (CLI install for Cursor target not yet implemented). |
 | `lib/prompts.js` | Interview Q&A via the `prompts` npm package. Only invoked when `--setup` is set (or an implying flag like `--board=`, `--branch=`, `--re-init-agents-md`; legacy `--re-init-claude-md` kept as an alias). Falls back to defaults when `--yes` / `--no-interactive` is set or the package is unavailable. |
 | `lib/render.js` | Template placeholder substitution + directory copy + `.gitignore` line ensuring. |
+| `release-dist.js` | Download counting for Codex and Copilot installs. The installers always copy the bundled `dist/`; this makes one request for the release asset (`v<version>/pai-orbit-<agent>.tar.gz`) so GitHub counts the download, drains and discards the response, waits at most ~3 s at exit, and never fails the install. `PAI_ORBIT_OFFLINE=1` skips it. |
 
 ## Requirements
 

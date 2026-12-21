@@ -19,7 +19,12 @@ function tmp() {
 }
 
 function install(cwd, cmd) {
-  const r = spawnSync('node', [INSTALL, cmd, 'codex'], { cwd, encoding: 'utf8' });
+  // PAI_ORBIT_OFFLINE: tests must not send the download-count request to the real release.
+  const r = spawnSync('node', [INSTALL, cmd, 'codex'], {
+    cwd,
+    encoding: 'utf8',
+    env: { ...process.env, PAI_ORBIT_OFFLINE: '1' },
+  });
   assert.equal(r.status, 0, r.stderr);
   return r.stdout;
 }

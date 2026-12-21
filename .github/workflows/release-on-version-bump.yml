@@ -1,0 +1,232 @@
+name: release-on-version-bump
+
+# Creates GitHub Release v<version> whenever package.json's version changes on
+# main, with one asset per coding agent. GitHub counts downloads per asset,
+# which is how downloads (installs + updates) are tracked per agent:
+#   pai-orbit-codex.tar.gz        ← one count request from npx … init|update codex
+#   pai-orbit-copilot.tar.gz      ← one count request from npx … init|update copilot
+#   pai-orbit-claude-code.zip     ← Claude Code marketplace `archive` source
+# Then pushes a chore/marketplace-v<version> branch that points
+# .claude-plugin/marketplace.json at the new zip (url + sha256) and prints a link
+# to open the PR. It never pushes to main and never opens or approves a PR, so
+# main's branch protection stays intact and the workflow needs no PR permission
+# or stored token: a person opens the PR and a second person approves it.
+# A reminder issue is opened so that manual step is not forgotten.
+
+on:
+  push:
+    branches: [main]
+    paths: [package.json, plugins/pai-orbit/core/plugin.json]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  # Only for the reminder issue; cannot change code or approve anything.
+  issues: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    # workflow_dispatch from another ref must not create releases or push marketplace branches.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Read and check versions
+        id: v
+        run: |
+          pkg=$(node -p "require('./package.json').version")
+          plugin=$(node -p "require('./plugins/pai-orbit/core/plugin.json').version")
+          if [ "$pkg" != "$plugin" ]; then
+            echo "::error::Version mismatch: package.json=$pkg, core/plugin.json=$plugin. Bump both."
+            exit 1
+          fi
+          echo "version=$pkg" >> "$GITHUB_OUTPUT"
+
+      - name: Check whether the release already exists
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "v${{ steps.v.outputs.version }}" >/dev/null 2>&1; then
+            echo "Release v${{ steps.v.outputs.version }} already exists — not rebuilding."
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build release assets
+        if: steps.check.outputs.exists != 'true'
+        id: assets
+        run: |
+          dist=plugins/pai-orbit/dist
+          tar -czf pai-orbit-codex.tar.gz   -C "$dist/codex"   .
+          tar -czf pai-orbit-copilot.tar.gz -C "$dist/copilot" .
+          (cd "$dist/claude-code" && zip -qr "$GITHUB_WORKSPACE/pai-orbit-claude-code.zip" .)
+          echo "sha256=$(sha256sum pai-orbit-claude-code.zip | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          ls -l pai-orbit-*
+
+      # Release notes = the README's "> **v<version> — …**" note for this version
+      # (if there is one), followed by GitHub's generated list of merged PRs.
+      - name: Write release notes from README
+        if: steps.check.outputs.exists != 'true'
+        env:
+          VERSION: ${{ steps.v.outputs.version }}
+          README_URL: https://github.com/${{ github.repository }}/blob/v${{ steps.v.outputs.version }}/README.md
+        run: |
+          # Take this version's note; stop at a non-quote line or the next version's note.
+          awk -v ver="> **v${VERSION} " '
+            on && (!/^>/ || /^> \*\*v[0-9]/) { exit }
+            index($0, ver) == 1 { on = 1 }
+            on { sub(/^> ?/, ""); print }
+          ' README.md > release-notes.md
+          # README anchors like (#updating) only work inside the README; point them at it.
+          sed -i "s|](#|](${README_URL}#|g" release-notes.md
+          if [ -s release-notes.md ]; then
+            echo "Using README note for v${VERSION}:"
+            cat release-notes.md
+          else
+            echo "::notice::No '> **v${VERSION} …**' note in README.md; release notes will list merged PRs only."
+          fi
+
+      - name: Create release
+        if: steps.check.outputs.exists != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v${{ steps.v.outputs.version }}" \
+            pai-orbit-codex.tar.gz pai-orbit-copilot.tar.gz pai-orbit-claude-code.zip \
+            --target "${{ github.sha }}" \
+            --title "v${{ steps.v.outputs.version }}" \
+            --notes-file release-notes.md \
+            --generate-notes
+
+      # Runs on every push/dispatch from main, not only when a release was just
+      # created, so a failed or rejected earlier push is repaired on a rerun.
+      # Only after the assets exist, so marketplace.json never points at a zip
+      # that doesn't exist yet.
+      - name: Point Claude Code marketplace at this version's zip
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.v.outputs.version }}
+          EXISTS: ${{ steps.check.outputs.exists }}
+          BUILT_SHA: ${{ steps.assets.outputs.sha256 }}
+          URL: https://github.com/${{ github.repository }}/releases/download/v${{ steps.v.outputs.version }}/pai-orbit-claude-code.zip
+        run: |
+          if [ "$EXISTS" = "true" ]; then
+            # Release already exists: do not rebuild. Take the sha from the
+            # published asset itself. Read GitHub's recorded digest so a rerun
+            # does not download the zip (every download adds to the counter this
+            # repo measures); only download if no digest is recorded.
+            SHA=$(gh api "repos/${GITHUB_REPOSITORY}/releases/tags/v${VERSION}" \
+              --jq '.assets[] | select(.name == "pai-orbit-claude-code.zip") | .digest // empty' \
+              | sed 's/^sha256://')
+            if ! printf '%s' "$SHA" | grep -Eq '^[0-9a-f]{64}$'; then
+              gh release download "v${VERSION}" --pattern pai-orbit-claude-code.zip --dir "$RUNNER_TEMP"
+              SHA=$(sha256sum "$RUNNER_TEMP/pai-orbit-claude-code.zip" | cut -d' ' -f1)
+            fi
+          else
+            SHA="$BUILT_SHA"
+          fi
+          if [ -z "$SHA" ]; then
+            echo "::error::Empty sha256 for pai-orbit-claude-code.zip; refusing to write marketplace.json"
+            exit 1
+          fi
+
+          # Start from the latest main so the push is not rejected as non-fast-forward.
+          git fetch origin main
+          git reset --hard origin/main
+
+          # A rerun for an older version must not repoint the marketplace at an
+          # older zip once main has moved on to a newer version.
+          MAIN_VERSION=$(node -p 'require("./package.json").version')
+          if [ "$MAIN_VERSION" != "$VERSION" ]; then
+            echo "main is at ${MAIN_VERSION}, not ${VERSION}; leaving marketplace.json alone."
+            exit 0
+          fi
+
+          URL="$URL" SHA="$SHA" node -e '
+            const fs = require("fs");
+            const f = ".claude-plugin/marketplace.json";
+            const m = JSON.parse(fs.readFileSync(f, "utf8"));
+            const p = m.plugins.find((x) => x.name === "pai-orbit");
+            if (p.source && p.source.url === process.env.URL && p.source.sha256 === process.env.SHA) process.exit(0);
+            p.source = { source: "archive", url: process.env.URL, sha256: process.env.SHA };
+            fs.writeFileSync(f, JSON.stringify(m, null, 2) + "\n");
+          '
+          git diff --quiet && { echo "marketplace.json already points at v${VERSION}"; exit 0; }
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          BRANCH="chore/marketplace-v${VERSION}"
+          git checkout -b "$BRANCH"
+          git commit -am "chore: point marketplace at v${VERSION} claude-code zip"
+          # Only the bot's own short-lived branch is force-pushed (a rerun
+          # rebuilds it from the latest main); main itself is never pushed to.
+          # Skip the push when the branch already holds this exact change on the
+          # same main commit, so a rerun does not move the head of an open,
+          # approved marketplace PR for nothing.
+          PUSH=true
+          if git fetch --depth=2 origin "refs/heads/${BRANCH}" 2>/dev/null; then
+            if [ "$(git rev-parse 'FETCH_HEAD^{tree}')" = "$(git rev-parse 'HEAD^{tree}')" ] \
+               && [ "$(git rev-parse -q --verify 'FETCH_HEAD^' || true)" = "$(git rev-parse 'HEAD^')" ]; then
+              PUSH=false
+              echo "${BRANCH} already holds this change; not pushing."
+            fi
+          fi
+          if [ "$PUSH" = true ]; then
+            git push --force origin "HEAD:refs/heads/${BRANCH}"
+          fi
+
+          # Delete marketplace branches for other versions: they are stale, and
+          # merging one would point Claude Code back at an older zip. Only exact
+          # chore/marketplace-v<x.y.z> names are touched.
+          git ls-remote --heads origin 'chore/marketplace-v*' | awk '{print $2}' | sed 's#^refs/heads/##' \
+            | grep -E '^chore/marketplace-v[0-9]+\.[0-9]+\.[0-9]+$' | grep -Fvx "$BRANCH" \
+            | while read -r old; do
+                git push origin --delete "$old" || echo "::warning::could not delete stale branch ${old}"
+              done || true
+
+          # Reminder issue, so the manual PR is not forgotten. Its number goes
+          # into the PR link ("Closes #n"), so merging the PR closes it. A failure
+          # here only warns: the release and the branch are already in place.
+          # Only issues opened by this workflow's bot are reused or closed: the
+          # repo is public, so anyone can open an issue with the same title, and
+          # its author could then edit the link and sha256 written into it.
+          TITLE="Open the marketplace PR for v${VERSION}"
+          ISSUES=$(gh issue list --state open --limit 200 --json number,title,author --jq '[.[] | select(.author.login == "app/github-actions")]' || echo '[]')
+          printf '%s' "$ISSUES" \
+            | jq -r --arg t "$TITLE" '.[] | select((.title | startswith("Open the marketplace PR for v")) and .title != $t) | .number' \
+            | while read -r n; do
+                gh issue close "$n" --comment "Superseded by the v${VERSION} release." || echo "::warning::could not close stale reminder issue #${n}"
+              done || true
+          ISSUE=$(printf '%s' "$ISSUES" | jq -r --arg t "$TITLE" '[.[] | select(.title == $t)][0].number // empty' || true)
+          if [ -z "$ISSUE" ]; then
+            ISSUE=$(gh issue create --title "$TITLE" --body "Details follow." | sed -n 's#.*/issues/\([0-9][0-9]*\)$#\1#p' || true)
+          fi
+          [ -n "$ISSUE" ] || echo "::warning::could not create the reminder issue"
+
+          enc() { jq -rn --arg v "$1" '$v|@uri'; }
+          PR_TITLE="chore: switch Claude Code to the v${VERSION} release zip"
+          PR_BODY="Points .claude-plugin/marketplace.json at the v${VERSION} release zip (url + sha256 from the release workflow run)."
+          [ -z "$ISSUE" ] || PR_BODY="${PR_BODY} Closes #${ISSUE}"
+          LINK="https://github.com/${GITHUB_REPOSITORY}/compare/main...${BRANCH}?quick_pull=1&title=$(enc "$PR_TITLE")&body=$(enc "$PR_BODY")"
+          echo "::notice title=Open the marketplace PR::Claude Code does not switch to the v${VERSION} zip until this PR is merged: ${LINK}"
+          # Also printed to the log. The url and sha256 are the values the
+          # approver checks the PR diff against: the branch is not protected.
+          NOTE="$RUNNER_TEMP/marketplace-note.md"
+          {
+            echo "### Action needed: open and merge the marketplace PR"
+            echo ""
+            echo "Release v${VERSION} is published. Until this PR is merged, Claude Code keeps its previous marketplace source (the previous release's zip; before the first marketplace PR, the repo folder, which is not counted):"
+            echo ""
+            echo "[Open the PR for ${BRANCH}](${LINK})"
+            echo ""
+            echo "The PR must change only \`.claude-plugin/marketplace.json\`, to exactly these values. A second person approves it; merge right after the approval, and check the diff again if the branch changed after it."
+            echo ""
+            echo "- url: \`${URL}\`"
+            echo "- sha256: \`${SHA}\` (the digest shown for \`pai-orbit-claude-code.zip\` on the release page)"
+          } > "$NOTE"
+          tee -a "$GITHUB_STEP_SUMMARY" < "$NOTE"
+          [ -z "$ISSUE" ] || gh issue edit "$ISSUE" --body-file "$NOTE" >/dev/null || echo "::warning::could not update reminder issue #${ISSUE}"
