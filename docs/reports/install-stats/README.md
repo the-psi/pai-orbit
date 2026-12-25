@@ -1,6 +1,6 @@
 # pai-orbit install stats
 
-_Updated 2026-12-24 by the `install-stats` workflow. Do not edit by hand._
+_Updated 2026-12-25 by the `install-stats` workflow. Do not edit by hand._
 
 📊 **Dashboard with charts:** https://the-psi.github.io/pai-orbit/install-stats/
 
@@ -10,7 +10,7 @@ Release-asset downloads, counted by GitHub: one per install or update run (a pla
 
 | Agent | Last 7 days | Last 30 days | All time |
 |---|---|---|---|
-| Claude Code | 5* | 5* | 5 |
+| Claude Code | 6* | 6* | 6 |
 | Codex | 1* | 1* | 1 |
 | Copilot | 2* | 2* | 2 |
 
@@ -22,6 +22,7 @@ GitHub doesn't say who cloned, so Cursor installs can't be separated from bots, 
 
 | Date | Clones | Unique machines | CI removed |
 |---|---|---|---|
+| 12-24 | 109 | 21 | 0 |
 | 12-23 | 137 | 15 | 0 |
 | 12-22 | 145 | 24 | 0 |
 | 12-21 | 190 | 25 | 2 |
@@ -35,6 +36,5 @@ GitHub doesn't say who cloned, so Cursor installs can't be separated from bots, 
 | 12-13 | 14 | 9 | 0 |
 | 12-12 | 15 | 9 | 0 |
 | 12-11 | 128 | 20 | 1 |
-| 12-10 | 99 | 14 | 1 |
 
 Typical quiet day: ~13 unique machines (median of the last 14 days). Days well above this suggest real installs.
